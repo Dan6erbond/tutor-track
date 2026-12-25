@@ -2,20 +2,24 @@
 
 **Goal**: rebuild TutorTrack on a clean, type-safe base with current libraries, then improve the interface so that a tutor can plan sessions, follow payments and create documents for students and the tax return with little effort.
 
-**Current state** (25 December 2026): the refactor and the new features are written and committed to `master` locally, but not pushed. Documents have their own table, and the old table and its PDFs are deleted. The type check, the unit tests and the production build pass. Most new screens have not been opened in a browser yet.
+**Current state** (25 December 2026): the refactor and the new features are on `master` and live at https://tutor-track.appwrite.network. The type check, the unit tests and the production build pass, and the live sign-in page loads. Nobody has signed in to the live version yet, and most new screens have not been opened in a browser.
 
-**What comes next**: go through the new screens in the browser, check every page at all screen sizes, and fix what turns up.
+**What comes next**: check the live version after signing in, make "Back to sessions" return to the calendar, then go through every page at all screen sizes and fix what turns up. Open work is every task below whose status is not "done".
 
 **What needs the user**:
 
-- Try the new screens in a browser, starting with the income listing and the template editor.
-- Package installs and the Appwrite command line do not work on the development computer at the moment and have to be restored.
+- Sign in to the live version, create an income listing and open an older template.
+- Try the calendar, the template editor and signing on a phone.
 
 ## Important to know
 
 ### The app and local development share one production database
 
 Everything saved locally is real, and the current Appwrite plan has no backups. Tables, columns and indexes are changed only after approval, one targeted command at a time, never with `appwrite push`.
+
+### Every push to `master` goes live
+
+Appwrite builds and publishes each push to `master`, which takes about three minutes. An earlier deployment can be activated again in the Appwrite console, but the confirmations pages of versions before the revamp no longer work, because their table is deleted.
 
 ### Income counts on the day it was received
 
@@ -104,7 +108,7 @@ The most important use of the app is the tax return. Building a template that li
 
 **Result**: the sessions page switches between list and calendar with week, day and month views. Scheduled sessions can be moved and resized by dragging, with an undo. The grid comes from FullCalendar, because HeroUI has none; everything around it is HeroUI.
 
-**Remaining**: nobody has seen it on screen yet. Check loading, dragging, undo, a failed save, dark mode and touch. "Back to sessions" on a session's page always opens the list and should return to the calendar when the user came from there.
+**Remaining**: nobody has seen it on screen yet. Check loading, dragging, undo, a failed save, dark mode and touch.
 
 ### Improve readability and add dark mode
 
@@ -136,7 +140,7 @@ The most important use of the app is the tax return. Building a template that li
 
 **Result**: a new template starts from a payment confirmation, an income listing or a blank page. The editor lists all values by plain names, inserts them with one tap and previews the document with example data. PDFMe's designer needs a large screen, so smaller ones offer only renaming and a preview.
 
-**Remaining**: try inserting values in the real designer, open templates made before the refactor, and sign on a real phone. The total or signature sometimes stands alone on the last page.
+**Remaining**: try inserting values in the real designer, open templates made before the refactor, and sign on a real phone.
 
 ### Fill variables in every kind of text field
 
@@ -170,7 +174,7 @@ The most important use of the app is the tax return. Building a template that li
 
 **Evidence**: creating, renaming, listing and removing sessions from a document with 300 sessions worked against the live project. Sessions, students, subjects and templates had the same number of entries before and after the old table was deleted.
 
-**Remaining**: go through creating, renaming, changing the period and exporting in the browser. The entries for the new table in `appwrite.config.json` and `types.ts` were written by hand; run `pnpm appwrite:types` once the Appwrite command line works again and check the difference.
+**Remaining**: go through creating, renaming, changing the period and exporting in the browser.
 
 ### Save a template with Ctrl+S
 
@@ -192,7 +196,43 @@ The most important use of the app is the tax return. Building a template that li
 
 **Result**: the build passes when Vite is started directly with `node node_modules/vite/bin/vite.js build`.
 
-**Notes**: `pnpm` does not work on the development computer at the moment. Once it does, `pnpm install` should restore the project's commands.
+### Check the live version after signing in
+
+**Status**: open
+
+**Evidence so far**: the deployment succeeded, the sign-in page and its files load, and visitors who are not signed in are sent to it.
+
+**Remaining**: sign in, create an income listing for a year, export it, and open an older template.
+
+### Return to the calendar from a session's page
+
+**Status**: open
+
+**Notes**: "Back to sessions" always opens the list. It should open the calendar, with the same view and date, when the user came from there.
+
+### Warn about a partly cleared date
+
+**Status**: open
+
+**Notes**: when only a part of a date is cleared in a form, the old date is kept without notice. The field should show an error instead.
+
+### Keep the total and signature with the table in PDFs
+
+**Status**: open
+
+**Notes**: depending on the number of sessions, the total or the signature stands alone on the last page.
+
+### Compare the table definitions with the live database
+
+**Status**: open
+
+**Notes**: `appwrite.config.json` and `src/lib/appwrite/types.ts` were edited by hand when the table `documents` was added and `payment_confirmations` was deleted. Run `pnpm appwrite:types`, which only reads from Appwrite, and check the difference. It needs the Appwrite command line and a sign-in.
+
+### Restore the package tools on the development computer
+
+**Status**: blocked
+
+**Notes**: `pnpm` and the Appwrite command line do not work on that computer at the moment; other environments are not affected. Until then, the checks run directly through Node: `node node_modules/typescript/bin/tsc --noEmit`, `node node_modules/vitest/vitest.mjs run` and `node node_modules/vite/bin/vite.js build`. Afterwards, `pnpm install` should restore the project's commands.
 
 ## Decision log
 
