@@ -4,7 +4,7 @@
 
 **Current state** (25 December 2026): the refactor and the new features are on `master` and live at https://tutor-track.appwrite.network. The type check, the unit tests and the production build pass, and the live sign-in page loads. Nobody has signed in to the live version yet, and most new screens have not been opened in a browser.
 
-**What comes next**: check the live version after signing in, make "Back to sessions" return to the calendar, then go through every page at all screen sizes and fix what turns up. Open work is every task below whose status is not "done".
+**What comes next**: check the live version after signing in, then go through every page at all screen sizes and fix what turns up. Open work is every task below whose status is not "done".
 
 **What needs the user**:
 
@@ -206,9 +206,13 @@ The most important use of the app is the tax return. Building a template that li
 
 ### Return to the calendar from a session's page
 
-**Status**: open
+**Status**: in progress
 
-**Notes**: "Back to sessions" always opens the list. It should open the calendar, with the same view and date, when the user came from there.
+**Result**: "Back to sessions" opens the calendar with the same view and date when the session was opened from there, and the list otherwise. The address of the session's page remembers the calendar, so this also works after a reload and in a new tab.
+
+**Evidence**: unit tests follow the links from the calendar to a session and back, with the search options of the real pages.
+
+**Remaining**: check it in the browser.
 
 ### Warn about a partly cleared date
 

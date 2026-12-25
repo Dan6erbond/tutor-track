@@ -1,20 +1,36 @@
 import { Button, Card } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  retainSearchParams,
+  stripSearchParams,
+} from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 
 import { SessionDetailsForm } from "@/components/sessions/details-form";
 import { useDb } from "@/hooks/use-db";
 import { createDb } from "@/lib/appwrite/db";
 import { createZodParams, loadOrNotFound } from "@/lib/router";
-import { sessionParamsSchema } from "@/lib/schemas/session";
+import {
+  sessionDetailSearchSchema,
+  sessionParamsSchema,
+} from "@/lib/schemas/session";
 import { SESSION_STATUS, sessionStatus } from "@/lib/session-status";
 import { sessionMutations } from "@/mutations/sessions";
 import { sessionQueries } from "@/queries/sessions";
 
 export const Route = createFileRoute("/app/sessions/$sessionId")({
   params: createZodParams(sessionParamsSchema),
+  validateSearch: sessionDetailSearchSchema,
+  search: {
+    middlewares: [
+      stripSearchParams({ display: "list" }),
+      // Taken from the calendar by every link to a session, and back again by the sessions page.
+      retainSearchParams(["display", "view", "date"]),
+    ],
+  },
   loader: async ({ context: { auth, queryClient }, params: { sessionId } }) => {
     await loadOrNotFound(
       queryClient.query(sessionQueries.detail(createDb(auth), sessionId)),

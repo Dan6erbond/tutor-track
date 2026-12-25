@@ -36,6 +36,13 @@ export const sessionSearchSchema = z.object({
 });
 export type SessionSearch = z.infer<typeof sessionSearchSchema>;
 
+/** A session's page remembers the calendar it was opened from, for the way back. */
+export const sessionDetailSearchSchema = sessionSearchSchema.pick({
+  display: true,
+  view: true,
+  date: true,
+});
+
 /** Closes the form and forgets what was selected in it; the page behind stays as it is. */
 export const withoutSessionForm = (search: SessionSearch): SessionSearch => ({
   ...search,
