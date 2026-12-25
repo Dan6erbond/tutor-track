@@ -1,206 +1,113 @@
-// @/routes/app/templates/new.tsx
-import {
-  Button,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  Modal,
-  TextField,
-} from "@heroui/react";
-import { BLANK_A4_PDF, type Template } from "@pdfme/common";
-import { Designer } from "@pdfme/ui";
-import { useForm } from "@tanstack/react-form";
+import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FileText, FileUp, Save, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useIsMounted } from "usehooks-ts";
 
-import { TemplateDesigner } from "@/components/templates/designer";
-import { PdfUploadDropzone } from "@/components/templates/pdf-upload-dropzone";
-import { useAppwrite } from "@/contexts/appwrite";
-import plugins from "@/lib/pdfme/plugins";
-import { useCreateTemplateMutation } from "@/mutations/templates";
-import type { DocumentTemplates } from "@/lib/appwrite/types";
+import { TemplateEditor } from "@/components/templates/editor";
+import { StarterCards } from "@/components/templates/starter-cards";
+import { useDb } from "@/hooks/use-db";
+import { newRowId } from "@/lib/appwrite/db";
+import { TEMPLATE_STARTERS } from "@/lib/pdfme/starters";
+import type { RowId } from "@/lib/schemas/common";
+import {
+  newTemplateSearchSchema,
+  type TemplateStarter,
+} from "@/lib/schemas/template-route";
+import { type TemplateTarget, templateMutations } from "@/mutations/templates";
 
 export const Route = createFileRoute("/app/templates/new")({
+  validateSearch: newTemplateSearchSchema,
   component: NewTemplatePage,
 });
 
 function NewTemplatePage() {
-  const navigate = useNavigate();
-  const { account } = useAppwrite();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const designerRef = useRef<Designer | null>(null);
-
-  const createMutation = useMutation({
-    ...useCreateTemplateMutation(),
-    onSuccess: () => {
-      navigate({ to: "/app/templates" });
-    },
-  });
-
-  const form = useForm({
-    defaultValues: {
-      name: "",
-      template: {
-        schemas: [[]],
-        basePdf: BLANK_A4_PDF,
-      } satisfies Template,
-    } as { name: string; template: Template },
-    onSubmit: async ({ value }) => {
-      const user = await account.get();
-      await createMutation.mutateAsync({
-        userId: user.$id,
-        payload: {
-          name: value.name,
-          template: JSON.stringify(value.template),
-        },
-      });
-    },
-  });
-
-  useEffect(() => {
-    if (containerRef.current && !designerRef.current) {
-      designerRef.current = new Designer({
-        domContainer: containerRef.current,
-        plugins,
-        template: form.getFieldValue("template"),
-      });
-
-      designerRef.current.onChangeTemplate((t) => {
-        form.setFieldValue("template", t);
-      });
-    }
-
-    return () => {
-      designerRef.current?.destroy();
-      designerRef.current = null;
-    };
-  }, []);
+  const { start, created } = Route.useSearch();
+  if (start) return <NewTemplate key={start} start={start} created={created} />;
 
   return (
-    <div className="h-[calc(100vh-140px)] flex flex-col gap-6">
-      <div className="flex flex-col md:flex-row justify-between items-end gap-4">
-        <div className="flex-1 w-full md:max-w-md">
-          <form.Field name="name">
-            {(field) => (
-              <TextField
-                className="flex-1 w-full md:max-w-md"
-                name={field.name}
-                isRequired
-                isInvalid={!!field.state.meta.errors.length}
-              >
-                <Label className="text-sm font-bold mb-1">Template Name</Label>
-                <div className="relative group">
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none">
-                    <FileText className="size-4 text-accent" />
-                  </div>
-                  <Input
-                    placeholder="e.g., Student Progress Letter"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    className="pl-10 font-bold rounded-2xl border-2 border-divider focus:border-accent transition-colors w-full h-12 bg-secondary"
-                  />
-                </div>
-                <Description className="text-xs text-muted-foreground mt-1">
-                  This name helps you identify the template in your dashboard.
-                </Description>
-                <FieldError className="text-xs text-danger font-bold mt-1">
-                  {field.state.meta.errors.join(", ")}
-                </FieldError>
-              </TextField>
-            )}
-          </form.Field>
+    <div className="flex flex-col gap-6">
+      <header className="flex items-start gap-2">
+        <Link
+          to="/app/templates"
+          aria-label="Back to templates"
+          className={buttonVariants({
+            variant: "ghost",
+            isIconOnly: true,
+            className: "size-11 shrink-0",
+          })}
+        >
+          <ChevronLeft className="size-5" />
+        </Link>
+        <div className="min-w-0 space-y-1 pt-1">
+          <h1 className="title-page">New template</h1>
+          <p className="text-muted">
+            Choose what to start from. You can change everything afterwards.
+          </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <Modal isOpen={isModalOpen} onOpenChange={setIsModalOpen}>
-            <Button
-              variant="tertiary"
-              className="font-bold rounded-2xl h-12"
-              onPress={() => setIsModalOpen(true)}
-            >
-              <FileUp className="size-5 mr-2" />
-              Change Background
-            </Button>
-            <Modal.Backdrop variant="blur">
-              <Modal.Container>
-                <Modal.Dialog className="card card--secondary max-w-lg rounded-[32px] p-2">
-                  <Modal.Header className="p-6">
-                    <Modal.Heading className="text-2xl font-black italic">
-                      Upload Base <span className="text-accent">PDF</span>
-                    </Modal.Heading>
-                    <Button
-                      slot="close"
-                      isIconOnly
-                      variant="tertiary"
-                      className="absolute right-4 top-4 rounded-full"
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </Modal.Header>
-
-                  <Modal.Body className="p-6 pt-0">
-                    <PdfUploadDropzone
-                      onUpload={(base64) => {
-                        if (designerRef.current) {
-                          // 1. Get current state from designer
-                          const currentTemplate =
-                            designerRef.current.getTemplate();
-                          const newTemplate = {
-                            ...currentTemplate,
-                            basePdf: base64,
-                          };
-
-                          // 2. Sync the canvas/UI immediately
-                          designerRef.current.updateTemplate(newTemplate);
-
-                          // 3. Sync the form state for the final Save/Update mutation
-                          form.setFieldValue("template", newTemplate);
-
-                          // 4. Close the modal
-                          setIsModalOpen(false);
-                        }
-                      }}
-                    />
-                  </Modal.Body>
-
-                  <Modal.Footer className="p-6">
-                    <Button
-                      slot="close"
-                      variant="tertiary"
-                      className="font-bold rounded-xl w-full"
-                    >
-                      Cancel
-                    </Button>
-                  </Modal.Footer>
-                </Modal.Dialog>
-              </Modal.Container>
-            </Modal.Backdrop>
-          </Modal>
-
-          <Button
-            variant="primary"
-            className="font-black px-10 h-12 rounded-2xl shadow-xl shadow-accent-soft-hover"
-            onPress={() => form.handleSubmit()}
-            isPending={createMutation.isPending}
-          >
-            <Save className="size-5 mr-2" />
-            Save Template
-          </Button>
-        </div>
-      </div>
-
-      <TemplateDesigner
-        initialTemplate={form.getFieldValue("template")}
-        onChange={(t) => form.setFieldValue("template", t)}
-        onInstanceReady={(instance) => {
-          designerRef.current = instance;
-        }}
-      />
+      </header>
+      <StarterCards />
     </div>
+  );
+}
+
+/**
+ * Stays open after the first save, so the designer keeps its selection and undo history. Only the
+ * address changes to the page of the created template, which opens when the user reloads.
+ */
+function NewTemplate({
+  start,
+  created,
+}: {
+  start: TemplateStarter;
+  created?: RowId<"document_templates">;
+}) {
+  const navigate = Route.useNavigate();
+  const isMounted = useIsMounted();
+  // Set from the beginning when the user comes back through the browser history.
+  const [createdBefore] = useState(created);
+  const [target] = useState<TemplateTarget>(() => ({
+    id: newRowId(),
+    isStored: false,
+  }));
+  const save = useMutation(templateMutations.save(useDb(), target));
+  const { name, template } = TEMPLATE_STARTERS[start];
+  const defaultValues = useMemo(
+    () => ({ name, template: structuredClone(template) }),
+    [name, template],
+  );
+
+  if (createdBefore)
+    return (
+      <Navigate
+        to="/app/templates/$templateId"
+        params={{ templateId: createdBefore }}
+        replace
+      />
+    );
+
+  return (
+    <TemplateEditor
+      title={created ? "Edit template" : "New template"}
+      defaultValues={defaultValues}
+      onSave={async (values) => {
+        await save.mutateAsync(values);
+        // The user may have left the page while it was saving.
+        if (created || !isMounted()) return;
+        void navigate({
+          search: { start, created: target.id },
+          mask: {
+            to: "/app/templates/$templateId",
+            params: { templateId: target.id },
+            unmaskOnReload: true,
+          },
+          replace: true,
+          resetScroll: false,
+          // Edits made while saving are unsaved, but they stay on the page.
+          ignoreBlocker: true,
+        });
+      }}
+    />
   );
 }

@@ -1,37 +1,34 @@
-import { databaseId, tableIds } from "@/lib/appwrite/const";
-
-import type { DocumentTemplates } from "@/lib/appwrite/types";
-import { Query } from "appwrite";
 import { queryOptions } from "@tanstack/react-query";
-import { useAppwrite } from "@/contexts/appwrite";
+import { Query } from "appwrite";
 
-export function useTemplatesQueryOptions() {
-  const { tables } = useAppwrite();
+import type { Db } from "@/lib/appwrite/db";
+import type { Template, TemplateSummary } from "@/lib/appwrite/rows";
+import { pagedQueryOptions } from "@/lib/query-client";
 
-  return queryOptions({
-    queryKey: ["document-templates"],
-    queryFn: async () => {
-      const response = await tables.listRows<DocumentTemplates>({
-        databaseId,
-        tableId: tableIds.documentTemplates,
-        queries: [Query.select(["name", "userId"])],
-      });
-      return response.rows;
-    },
-  });
-}
+// Leaves out the PDF layout, which can be megabytes with a background PDF.
+const SUMMARY = ["$id", "$createdAt", "$updatedAt", "name"];
 
-export const useTemplateQueryOptions = (templateId: string) => {
-  const { tables } = useAppwrite();
+export const templateQueries = {
+  list: (db: Db) =>
+    pagedQueryOptions<TemplateSummary>(
+      ["document_templates", "list", db.userId],
+      (cursor) =>
+        db.page(
+          "document_templates",
+          [Query.select(SUMMARY), Query.orderAsc("name")],
+          cursor,
+        ),
+    ),
 
-  return queryOptions({
-    queryKey: ["document-templates", templateId],
-    queryFn: async () => {
-      return await tables.getRow<DocumentTemplates>({
-        databaseId,
-        tableId: tableIds.documentTemplates,
-        rowId: templateId,
-      });
-    },
-  });
+  summary: (db: Db, id: string) =>
+    queryOptions({
+      queryKey: ["document_templates", "summary", id],
+      queryFn: () => db.get<TemplateSummary>("document_templates", id, SUMMARY),
+    }),
+
+  detail: (db: Db, id: string) =>
+    queryOptions({
+      queryKey: ["document_templates", "detail", id],
+      queryFn: () => db.get<Template>("document_templates", id),
+    }),
 };

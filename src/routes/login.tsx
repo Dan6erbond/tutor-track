@@ -1,268 +1,127 @@
-import { Alert, Button, Input, Label, Spinner, Tabs } from "@heroui/react";
-import {
-  createFileRoute,
-  useNavigate,
-  useRouter,
-} from "@tanstack/react-router";
-import { signInWithEmail, signUpWithEmail } from "@/lib/appwrite/functions";
+import { Alert, Tabs } from "@heroui/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 
-import { useAuth } from "#/contexts/auth";
-import { useEffect } from "react";
-import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import {
+  CredentialsFieldGroup,
+  credentialsFields,
+} from "@/components/auth/credentials-fields";
+import { FormRoot } from "@/components/form/form";
+import { useAppForm } from "@/lib/form";
+import { schemaFormOptions } from "@/lib/form-schema";
+import { signInSchema, signUpSchema } from "@/lib/schemas/auth";
+import { authMutations } from "@/mutations/auth";
 
 export const Route = createFileRoute("/login")({
+  beforeLoad: ({ context: { auth } }) => {
+    if (auth) throw redirect({ to: "/app" });
+  },
   component: LoginPage,
 });
 
 function LoginPage() {
-  const router = useRouter();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
-  useEffect(() => {
-    if (user) {
-      navigate({ to: "/app" });
-    }
-  }, [user, navigate]);
-
-  // 1. Server Functions & Mutations
-  const signInFn = useServerFn(signInWithEmail);
-  const signUpFn = useServerFn(signUpWithEmail);
-
-  const signInMutation = useMutation({
-    mutationFn: signInFn,
-    onSuccess: async () => {
-      await router.invalidate();
-      navigate({ to: "/app" });
-    },
-  });
-
-  const signUpMutation = useMutation({
-    mutationFn: signUpFn,
-    onSuccess: async () => {
-      await router.invalidate();
-      navigate({ to: "/app" });
-    },
-  });
-
-  // 2. TanStack Forms
-  const loginForm = useForm({
-    defaultValues: { email: "", password: "" },
-    onSubmit: async ({ value }) => {
-      signInMutation.mutate({ data: value });
-    },
-  });
-
-  const signUpForm = useForm({
-    defaultValues: { name: "", email: "", password: "" },
-    onSubmit: async ({ value }) => {
-      signUpMutation.mutate({ data: value });
-    },
-  });
-
-  const globalError =
-    signInMutation.error?.message || signUpMutation.error?.message;
-
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="flex min-h-dvh flex-col items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <header className="text-center">
-          <h1 className="text-3xl font-bold text-foreground">TutorTrack</h1>
-          <p className="text-muted-foreground">Manage your tutoring workflow</p>
+          <h1 className="title-page">TutorTrack</h1>
+          <p className="text-muted">Manage your tutoring workflow</p>
         </header>
 
-        {globalError && (
-          <Alert status="danger">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>Authentication Error</Alert.Title>
-              <Alert.Description>{globalError}</Alert.Description>
-            </Alert.Content>
-          </Alert>
-        )}
-
-        <Tabs className="w-full" variant="secondary">
+        <Tabs variant="secondary">
           <Tabs.ListContainer>
-            <Tabs.List aria-label="Auth tabs">
+            <Tabs.List aria-label="Sign in or sign up">
               <Tabs.Tab id="login">
-                Sign In
+                Sign in
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="signup">
-                Sign Up
+                Sign up
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
-
-          {/* Sign In Panel */}
-          <Tabs.Panel className="pt-6" id="login">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                loginForm.handleSubmit();
-              }}
-              className="flex flex-col gap-5"
-            >
-              <loginForm.Field
-                name="email"
-                children={(field) => (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={field.name}>Email</Label>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      type="email"
-                      placeholder="tutor@example.com"
-                      variant="secondary"
-                      required
-                    />
-                  </div>
-                )}
-              />
-              <loginForm.Field
-                name="password"
-                children={(field) => (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={field.name}>Password</Label>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      type="password"
-                      placeholder="••••••••"
-                      variant="secondary"
-                      required
-                    />
-                  </div>
-                )}
-              />
-              <Button
-                type="submit"
-                className="bg-accent text-accent-foreground mt-2"
-                isPending={signInMutation.isPending}
-              >
-                {({ isPending }) => (
-                  <>
-                    {isPending && <Spinner color="current" size="sm" />}
-                    {isPending ? "Authenticating..." : "Sign In"}
-                  </>
-                )}
-              </Button>
-            </form>
+          {/* Both stay mounted, so switching keeps what was typed. */}
+          <Tabs.Panel
+            id="login"
+            shouldForceMount
+            className="pt-6 data-inert:hidden"
+          >
+            <SignInForm />
           </Tabs.Panel>
-
-          {/* Sign Up Panel */}
-          <Tabs.Panel className="pt-6" id="signup">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                signUpForm.handleSubmit();
-              }}
-              className="flex flex-col gap-5"
-            >
-              {/* Full Name Field */}
-              <signUpForm.Field
-                name="name"
-                children={(field) => (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={field.name}>Full Name</Label>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      placeholder="Alex Tutor"
-                      variant="secondary"
-                      required
-                    />
-                    {field.state.meta.errors ? (
-                      <em className="text-xs text-danger">
-                        {field.state.meta.errors.join(", ")}
-                      </em>
-                    ) : null}
-                  </div>
-                )}
-              />
-
-              {/* Email Field */}
-              <signUpForm.Field
-                name="email"
-                children={(field) => (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={field.name}>Email</Label>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      type="email"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      placeholder="new@tutortrack.com"
-                      variant="secondary"
-                      required
-                    />
-                    {field.state.meta.errors ? (
-                      <em className="text-xs text-danger">
-                        {field.state.meta.errors.join(", ")}
-                      </em>
-                    ) : null}
-                  </div>
-                )}
-              />
-
-              {/* Password Field */}
-              <signUpForm.Field
-                name="password"
-                children={(field) => (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={field.name}>Password</Label>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      type="password"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      placeholder="••••••••"
-                      variant="secondary"
-                      required
-                    />
-                    {field.state.meta.errors ? (
-                      <em className="text-xs text-danger">
-                        {field.state.meta.errors.join(", ")}
-                      </em>
-                    ) : null}
-                  </div>
-                )}
-              />
-
-              <Button
-                type="submit"
-                className="bg-accent text-accent-foreground mt-2"
-                isPending={signUpMutation.isPending}
-              >
-                {({ isPending }) => (
-                  <>
-                    {isPending && <Spinner color="current" size="sm" />}
-                    {isPending ? "Creating Account..." : "Create Account"}
-                  </>
-                )}
-              </Button>
-            </form>
+          <Tabs.Panel
+            id="signup"
+            shouldForceMount
+            className="pt-6 data-inert:hidden"
+          >
+            <SignUpForm />
           </Tabs.Panel>
         </Tabs>
       </div>
     </div>
+  );
+}
+
+function SignInForm() {
+  const signIn = useMutation(
+    authMutations.signIn(useQueryClient(), useRouter()),
+  );
+  const form = useAppForm(
+    schemaFormOptions({
+      schema: signInSchema,
+      defaultValues: { email: "", password: "" },
+      onSubmit: (values) => signIn.mutateAsync(values),
+    }),
+  );
+  return (
+    <FormRoot form={form} className="flex flex-col gap-5">
+      <AuthError error={signIn.error} />
+      <CredentialsFieldGroup
+        form={form}
+        fields={credentialsFields}
+        passwordAutoComplete="current-password"
+      />
+      <form.SubmitButton fullWidth>Sign in</form.SubmitButton>
+    </FormRoot>
+  );
+}
+
+function SignUpForm() {
+  const signUp = useMutation(
+    authMutations.signUp(useQueryClient(), useRouter()),
+  );
+  const form = useAppForm(
+    schemaFormOptions({
+      schema: signUpSchema,
+      defaultValues: { name: "", email: "", password: "" },
+      onSubmit: (values) => signUp.mutateAsync(values),
+    }),
+  );
+  return (
+    <FormRoot form={form} className="flex flex-col gap-5">
+      <AuthError error={signUp.error} />
+      <form.AppField name="name">
+        {(field) => <field.TextField label="Full name" autoComplete="name" />}
+      </form.AppField>
+      <CredentialsFieldGroup
+        form={form}
+        fields={credentialsFields}
+        passwordAutoComplete="new-password"
+      />
+      <form.SubmitButton fullWidth>Create account</form.SubmitButton>
+    </FormRoot>
+  );
+}
+
+function AuthError({ error }: { error: Error | null }) {
+  if (!error) return null;
+  return (
+    <Alert status="danger">
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>That did not work</Alert.Title>
+        <Alert.Description>{error.message}</Alert.Description>
+      </Alert.Content>
+    </Alert>
   );
 }

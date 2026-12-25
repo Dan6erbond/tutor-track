@@ -1,45 +1,21 @@
-import plugins from "@/lib/pdfme/plugins";
-import { type Template } from "@pdfme/common";
-import { Designer } from "@pdfme/ui";
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useState } from "react";
 
-interface TemplateDesignerProps {
-  initialTemplate: Template;
-  onChange: (template: Template) => void;
-  onInstanceReady?: (instance: Designer) => void;
-}
+import { PdfLoading } from "@/components/documents/pdf-form";
 
-export const TemplateDesigner = ({
-  initialTemplate,
-  onChange,
-  onInstanceReady,
-}: TemplateDesignerProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const designerRef = useRef<Designer | null>(null);
+import type { TemplateDesignerProps } from "./designer-client";
 
-  useEffect(() => {
-    if (containerRef.current && !designerRef.current) {
-      designerRef.current = new Designer({
-        domContainer: containerRef.current,
-        plugins,
-        template: initialTemplate,
-      });
+const TemplateDesignerClient = lazy(() => import("./designer-client"));
 
-      designerRef.current.onChangeTemplate(onChange);
-      onInstanceReady?.(designerRef.current);
-    }
+export type { TemplateDesignerHandle } from "./designer-client";
 
-    return () => {
-      designerRef.current?.destroy();
-      designerRef.current = null;
-    };
-  }, [containerRef, designerRef]);
-
+export function TemplateDesigner(props: Omit<TemplateDesignerProps, "onReady">) {
+  const [isReady, setIsReady] = useState(false);
   return (
-    <div className="flex-1 border-2 border-divider rounded-2xl overflow-hidden bg-background shadow-inner">
-      <div ref={containerRef} className="w-full h-full" />
+    <div className="relative isolate min-h-0 min-w-0 flex-1 overflow-hidden rounded-3xl border border-separator">
+      <Suspense>
+        <TemplateDesignerClient {...props} onReady={() => setIsReady(true)} />
+      </Suspense>
+      {!isReady && <PdfLoading text="Loading the editor…" />}
     </div>
   );
-};
-
-TemplateDesigner.displayName = "TemplateDesigner";
+}

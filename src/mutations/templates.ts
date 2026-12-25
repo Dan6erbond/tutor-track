@@ -1,66 +1,46 @@
-import { databaseId, tableIds } from "@/lib/appwrite/const";
-import { ID, Permission, Role, type Models } from "appwrite";
+import { mutationOptions } from "@tanstack/react-query";
 
-import { useAppwrite } from "@/contexts/appwrite";
-import type { DocumentTemplates } from "@/lib/appwrite/types";
-import type { ModelCreate } from "@/lib/appwrite/utils";
-import { useQueryClient } from "@tanstack/react-query";
+import type { Db } from "@/lib/appwrite/db";
+import type { RowInput } from "@/lib/appwrite/rows";
+import { isConflict } from "@/lib/query-client";
+import type { RowId } from "@/lib/schemas/common";
 
-export const useCreateTemplateMutation = () => {
-  const { tables } = useAppwrite();
-  const queryClient = useQueryClient();
+type TemplateInput = RowInput["document_templates"];
 
-  return {
-    mutationFn: async ({
-      userId,
-      payload,
-    }: {
-      userId: string;
-      payload: Omit<
-        ModelCreate<DocumentTemplates>,
-        "userId" | keyof Models.Row
-      >;
-    }) => {
-      return await tables.createRow<DocumentTemplates>({
-        databaseId,
-        tableId: tableIds.documentTemplates,
-        rowId: ID.unique(),
-        data: {
-          ...payload,
-          userId,
-        },
-        permissions: [
-          Permission.read(Role.user(userId)),
-          Permission.write(Role.user(userId)),
-        ],
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["document-templates"] });
-    },
-  };
-};
+/**
+ * The template an editor saves to. Its id is known before it is stored, and `isStored` changes in
+ * place, because the next save can follow before React renders again.
+ */
+export interface TemplateTarget {
+  id: RowId<"document_templates">;
+  isStored: boolean;
+}
 
-export const useUpdateTemplateMutation = (templateId: string) => {
-  const { tables } = useAppwrite();
-  const queryClient = useQueryClient();
+export const templateMutations = {
+  create: (db: Db) =>
+    mutationOptions({
+      mutationFn: (data: TemplateInput) =>
+        db.create("document_templates", data),
+      meta: { writes: ["document_templates"], success: "Template created" },
+    }),
 
-  return {
-    mutationFn: async (
-      payload: Partial<Omit<DocumentTemplates, keyof Models.Row>>,
-    ) => {
-      return await tables.updateRow<DocumentTemplates>({
-        databaseId,
-        tableId: tableIds.documentTemplates,
-        rowId: templateId,
-        data: payload,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["document-templates"] });
-      queryClient.invalidateQueries({
-        queryKey: ["document-templates", templateId],
-      });
-    },
-  };
+  /** Creates the template with the first save and updates it with every later one. */
+  save: (db: Db, target: TemplateTarget) =>
+    mutationOptions({
+      mutationFn: async (data: TemplateInput) => {
+        if (!target.isStored) {
+          try {
+            await db.create("document_templates", data, target.id);
+            target.isStored = true;
+            return;
+          } catch (error) {
+            // An earlier attempt arrived although its response got lost.
+            if (!isConflict(error)) throw error;
+            target.isStored = true;
+          }
+        }
+        await db.update("document_templates", target.id, data);
+      },
+      meta: { writes: ["document_templates"], success: "Template saved" },
+    }),
 };

@@ -1,147 +1,146 @@
-import { databaseId, tableIds } from "@/lib/appwrite/const";
-
-import { Query } from "appwrite";
-import type { TutoringSessions } from "@/lib/appwrite/types";
-import { infiniteQueryOptions } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
-import { useAppwrite } from "@/contexts/appwrite";
-import { useAuth } from "@/contexts/auth";
+import { Query } from "appwrite";
 
-interface SessionsOptions {
-  filterUpcoming?: boolean;
-}
+import { type Db, PAGE_SIZE } from "@/lib/appwrite/db";
+import type { Session } from "@/lib/appwrite/rows";
+import { type UnpaidSession, unpaidTotals } from "@/lib/billing";
+import type { DayRange } from "@/lib/day";
+import { pagedQueryOptions } from "@/lib/query-client";
+import type { SessionFilter } from "@/lib/schemas/session";
 
-export function useTutoringSessionsQueryOptions({
-  filterUpcoming = false,
-}: SessionsOptions = {}) {
-  const { tables } = useAppwrite();
-  const { user } = useAuth();
+const SELECT = ["*", "student.*", "subject.*"];
 
-  return queryOptions({
-    queryKey: ["tutoring-sessions", user?.$id, { filterUpcoming }],
-    queryFn: async () => {
-      if (!user?.$id) return { rows: [], total: 0 };
-
-      const queries = [Query.equal("userId", user.$id), Query.orderAsc("date")];
-
-      if (filterUpcoming) {
-        const now = new Date().toISOString();
-        queries.push(Query.greaterThanEqual("date", now));
-        queries.push(Query.isNull("completedAt"));
-        queries.push(Query.isNull("cancelledAt"));
-      }
-
-      return await tables.listRows<TutoringSessions>({
-        databaseId,
-        tableId: tableIds.tutoringSessions,
-        queries,
-      });
-    },
-    enabled: !!user?.$id,
-  });
-}
-
-export type SessionFilter = "all" | "upcoming" | "completed" | "cancelled";
-
-export function useSessionsInfiniteQueryOptions(
-  filter: SessionFilter = "all",
-  studentId?: string,
-) {
-  const { tables } = useAppwrite();
-  const { user } = useAuth();
-
-  return infiniteQueryOptions({
-    queryKey: [
-      "sessions",
-      "infinite",
-      { filter, studentId, userId: user?.$id },
-    ],
-    queryFn: async ({ pageParam = 0 }) => {
-      if (!user?.$id) return { total: 0, rows: [] };
-
-      const queries = [
-        Query.equal("userId", user.$id),
-        Query.orderDesc("date"), // Newest/Upcoming first
-        Query.select(["*", "student.*", "subject.*"]),
-        Query.limit(15),
-        Query.offset(pageParam),
+// A function because "upcoming" and "open" depend on the current time.
+const filterQueries = (filter: SessionFilter): string[] => {
+  switch (filter) {
+    case "upcoming":
+      return [
+        Query.greaterThanEqual("date", new Date().toISOString()),
+        Query.isNull("completedAt"),
+        Query.isNull("cancelledAt"),
       ];
-
-      if (studentId) queries.push(Query.equal("student", studentId));
-
-      if (filter === "upcoming") {
-        queries.push(Query.greaterThanEqual("date", new Date().toISOString()));
-        queries.push(Query.isNull("completedAt"));
-        queries.push(Query.isNull("cancelledAt"));
-      } else if (filter === "completed") {
-        queries.push(Query.isNotNull("completedAt"));
-      } else if (filter === "cancelled") {
-        queries.push(Query.isNotNull("cancelledAt"));
-      }
-
-      return await tables.listRows<TutoringSessions>({
-        databaseId,
-        tableId: tableIds.tutoringSessions,
-        queries,
-      });
-    },
-    getNextPageParam: (lastPage, allPages) => {
-      const loadedSoFar = allPages.flatMap((p) => p.rows).length;
-      return loadedSoFar < lastPage.total ? loadedSoFar : undefined;
-    },
-    initialPageParam: 0,
-  });
-}
-
-export function useSessionQueryOptions(sessionId: string) {
-  const { tables } = useAppwrite();
-
-  return queryOptions({
-    queryKey: ["tutoring-sessions", sessionId],
-    queryFn: async () => {
-      return await tables.getRow<TutoringSessions>({
-        databaseId,
-        tableId: tableIds.tutoringSessions,
-        rowId: sessionId,
-        queries: [Query.select(["*", "student.*", "subject.*"])],
-      });
-    },
-    enabled: !!sessionId,
-  });
-}
-
-interface SessionCountOptions {
-  unpaidOnly?: boolean;
-}
-
-export function useTutoringSessionsCountOptions({
-  unpaidOnly = false,
-}: SessionCountOptions = {}) {
-  const { tables } = useAppwrite();
-  const { user } = useAuth();
-
-  return queryOptions({
-    queryKey: ["tutoring-sessions", "count", user?.$id, { unpaidOnly }],
-    queryFn: async () => {
-      if (!user?.$id) return { rows: [], total: 0 };
-
-      const queries = [
-        Query.equal("userId", user.$id),
-        Query.limit(1), // Minimal overhead for count
+    case "open":
+      return [
+        Query.lessThan("date", new Date().toISOString()),
+        Query.isNull("completedAt"),
+        Query.isNull("cancelledAt"),
       ];
+    case "completed":
+      return [Query.isNotNull("completedAt")];
+    case "cancelled":
+      return [Query.isNotNull("cancelledAt")];
+    case "unpaid":
+      return [
+        Query.isNotNull("completedAt"),
+        Query.isNull("cancelledAt"),
+        Query.isNull("paidAt"),
+      ];
+    case "all":
+      return [];
+  }
+};
 
-      if (unpaidOnly) {
-        queries.push(Query.isNull("paidAt"));
-        queries.push(Query.isNotNull("completedAt")); // Only count completed, unpaid sessions
-        queries.push(Query.isNull("cancelledAt"));
-      }
-
-      return await tables.listRows<TutoringSessions>({
-        databaseId,
-        tableId: tableIds.tutoringSessions,
-        queries,
-      });
-    },
-    enabled: !!user?.$id,
-  });
+interface SessionScope {
+  studentId?: string;
+  /** Only sessions that start before this moment. */
+  before?: string;
+  /** Only sessions with something written in their notes. */
+  hasNotes?: boolean;
 }
+
+const scopeQueries = ({ studentId, before, hasNotes }: SessionScope) => [
+  ...(studentId ? [Query.equal("student", studentId)] : []),
+  ...(before ? [Query.lessThan("date", before)] : []),
+  ...(hasNotes ? [Query.isNotNull("notes")] : []),
+];
+
+interface SessionListOptions extends SessionScope {
+  filter: SessionFilter;
+}
+
+export const sessionQueries = {
+  /** Upcoming sessions run soonest first, everything else newest first. */
+  list: (db: Db, { filter, ...scope }: SessionListOptions) =>
+    pagedQueryOptions<Session>(
+      ["tutoring_sessions", "list", db.userId, { filter, ...scope }],
+      (cursor) =>
+        db.page(
+          "tutoring_sessions",
+          [
+            Query.select(SELECT),
+            filter === "upcoming"
+              ? Query.orderAsc("date")
+              : Query.orderDesc("date"),
+            ...filterQueries(filter),
+            ...scopeQueries(scope),
+          ],
+          cursor,
+        ),
+    ),
+
+  /** Sessions of one day in their order, without the cancelled ones. */
+  day: (db: Db, { from, before }: DayRange) =>
+    pagedQueryOptions<Session>(
+      ["tutoring_sessions", "list", db.userId, { from, before }],
+      (cursor) =>
+        db.page(
+          "tutoring_sessions",
+          [
+            Query.select(SELECT),
+            Query.orderAsc("date"),
+            Query.greaterThanEqual("date", from),
+            Query.lessThan("date", before),
+            Query.isNull("cancelledAt"),
+          ],
+          cursor,
+        ),
+    ),
+
+  /**
+   * Unpaid sessions summed up per student. A total over a part of the sessions would be
+   * wrong, so this loads every page, but only the few columns it needs.
+   */
+  unpaidTotals: (db: Db, studentId?: string) =>
+    queryOptions({
+      queryKey: ["tutoring_sessions", "unpaid-totals", db.userId, { studentId }],
+      queryFn: async () => {
+        const sessions: UnpaidSession[] = [];
+        let page: UnpaidSession[];
+        do {
+          page = await db.page<UnpaidSession>(
+            "tutoring_sessions",
+            [
+              Query.select([
+                "$id",
+                "duration",
+                "student.$id",
+                "student.name",
+                "student.hourlyRate",
+              ]),
+              ...filterQueries("unpaid"),
+              ...scopeQueries({ studentId }),
+            ],
+            sessions.at(-1)?.$id ?? null,
+          );
+          sessions.push(...page);
+        } while (page.length === PAGE_SIZE);
+        return unpaidTotals(sessions);
+      },
+    }),
+
+  count: (db: Db, filter: SessionFilter, scope: SessionScope = {}) =>
+    queryOptions({
+      queryKey: ["tutoring_sessions", "count", db.userId, { filter, ...scope }],
+      queryFn: () =>
+        db.count("tutoring_sessions", [
+          ...filterQueries(filter),
+          ...scopeQueries(scope),
+        ]),
+    }),
+
+  detail: (db: Db, id: string) =>
+    queryOptions({
+      queryKey: ["tutoring_sessions", "detail", id],
+      queryFn: () => db.get<Session>("tutoring_sessions", id, SELECT),
+    }),
+};

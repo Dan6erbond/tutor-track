@@ -1,69 +1,29 @@
-import { ID, Permission, Role } from "appwrite";
-import { databaseId, tableIds } from "@/lib/appwrite/const";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { mutationOptions } from "@tanstack/react-query";
 
-import { useAppwrite } from "@/contexts/appwrite";
-import { useAuth } from "@/contexts/auth";
-import { useStudentsInfiniteQueryOptions } from "@/queries/students";
+import type { Db } from "@/lib/appwrite/db";
+import type { RowInput } from "@/lib/appwrite/rows";
+import type { RowId } from "@/lib/schemas/common";
 
-export function useStudentMutations() {
-  const { tables } = useAppwrite();
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const listQueryKey = useStudentsInfiniteQueryOptions().queryKey[0];
+type StudentInput = RowInput["students"];
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: [listQueryKey] });
+export const studentMutations = {
+  create: (db: Db) =>
+    mutationOptions({
+      mutationFn: (data: StudentInput) => db.create("students", data),
+      meta: { writes: ["students"], success: "Student registered" },
+    }),
 
-  // Create Student
-  const createStudent = useMutation({
-    mutationFn: async (data: { name: string; email?: string }) => {
-      return await tables.createRow({
-        databaseId,
-        tableId: tableIds.students,
-        rowId: ID.unique(),
-        data: { ...data, userId: user!.$id },
-        permissions: [
-          Permission.read(Role.user(user!.$id)),
-          Permission.update(Role.user(user!.$id)),
-          Permission.delete(Role.user(user!.$id)),
-        ],
-      });
-    },
-    onSuccess: invalidate,
-  });
+  update: (db: Db, id: RowId<"students">) =>
+    mutationOptions({
+      mutationFn: (data: Partial<StudentInput>) =>
+        db.update("students", id, data),
+      meta: { writes: ["students"], success: "Student saved" },
+    }),
 
-  // Edit Student
-  const updateStudent = useMutation({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: { name: string; email?: string };
-    }) => {
-      return await tables.updateRow({
-        databaseId,
-        tableId: tableIds.students,
-        rowId: id,
-        data,
-      });
-    },
-    onSuccess: invalidate,
-  });
-
-  // Archive Student (Soft delete using archivedAt)
-  const archiveStudent = useMutation({
-    mutationFn: async (id: string) => {
-      return await tables.updateRow({
-        databaseId,
-        tableId: tableIds.students,
-        rowId: id,
-        data: { archivedAt: new Date().toISOString() },
-      });
-    },
-    onSuccess: invalidate,
-  });
-
-  return { createStudent, updateStudent, archiveStudent };
-}
+  archive: (db: Db, id: RowId<"students">) =>
+    mutationOptions({
+      mutationFn: () =>
+        db.update("students", id, { archivedAt: new Date().toISOString() }),
+      meta: { writes: ["students"], success: "Student archived" },
+    }),
+};

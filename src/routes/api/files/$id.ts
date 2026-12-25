@@ -1,59 +1,36 @@
-import { createAdminClient, createSessionClient } from "@/lib/appwrite/server";
-
-import { bucketId } from "@/lib/appwrite/const";
-import { createClient } from "@/lib/appwrite";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { bucketId } from "@/lib/appwrite/const";
+import { createSessionClient } from "@/lib/appwrite/index.server";
+import { inlineDisposition, pdfFileName } from "@/lib/file-name";
+import { createZodParams } from "@/lib/router";
+import { fileParamsSchema } from "@/lib/schemas/file";
+
+/** Serves a stored PDF to its owner: the browser cannot send the session with an iframe or link. */
 export const Route = createFileRoute("/api/files/$id")({
+  params: createZodParams(fileParamsSchema),
   server: {
     handlers: {
-      GET: async ({ params }) => {
-        const { id } = params;
+      GET: async ({ params: { id }, request }) => {
+        const client = createSessionClient();
+        if (!client) return new Response("Unauthorized", { status: 401 });
 
+        const name = new URL(request.url).searchParams.get("name") ?? id;
         try {
-          // 1. Verify user access with session client
-          const { storage } = await createSessionClient();
-          const file = await storage.getFile({
+          const file = await client.storage.getFileView({
             bucketId,
             fileId: id,
           });
-
-          // 2. Manage viewing token via admin client
-          const { tokens } = await createAdminClient();
-          let token: string;
-
-          const tokensList = await tokens.list({
-            bucketId: file.bucketId,
-            fileId: file.$id,
-          });
-
-          if (tokensList.tokens.length > 0) {
-            token = tokensList.tokens[0].secret;
-          } else {
-            const newToken = await tokens.createFileToken({
-              bucketId: file.bucketId,
-              fileId: file.$id,
-            });
-            token = newToken.secret;
-          }
-
-          // 3. Generate the view URL
-          const { storage: storageClient } = createClient();
-          const fileViewUrl = storageClient.getFileView({
-            bucketId: file.bucketId,
-            fileId: file.$id,
-            token,
-          });
-
-          // 4. Redirect
-          return new Response(null, {
-            status: 302,
+          return new Response(file, {
             headers: {
-              Location: fileViewUrl.toString(),
+              "Content-Type": "application/pdf",
+              "Content-Disposition": inlineDisposition(pdfFileName(name)),
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
             },
           });
-        } catch (error) {
-          return new Response("Unauthorized or Not Found", { status: 404 });
+        } catch {
+          return new Response("Not found", { status: 404 });
         }
       },
     },

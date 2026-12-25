@@ -1,76 +1,68 @@
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-
-import { AppwriteProvider } from "#/contexts/appwrite";
-import { AuthProvider } from "@/contexts/auth";
+import { Toast } from "@heroui/react";
+import type { QueryClient } from "@tanstack/react-query";
 import { TanStackDevtools } from "@tanstack/react-devtools";
+import {
+  ClientOnly,
+  createRootRouteWithContext,
+  HeadContent,
+  Scripts,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { ThemeProvider } from "next-themes";
+import type { ReactNode } from "react";
+
+import { NavigationProgress } from "@/components/layout/navigation-progress";
+import { authQueryOptions } from "@/queries/auth";
+
 import appCss from "../styles.css?url";
-import { getLoggedInUser } from "@/lib/appwrite/functions";
 
-export const Route = createRootRoute({
-  loader: async () => {
-    const res = await getLoggedInUser();
-
-    if (!res) {
-      return {};
-    }
-
-    const { user, session } = res;
-
-    return {
-      user,
-      session,
-    };
-  },
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient;
+}>()({
+  beforeLoad: async ({ context }) => ({
+    auth: await context.queryClient.query(authQueryOptions),
+  }),
   head: () => ({
     meta: [
-      {
-        charSet: "utf-8",
-      },
+      { charSet: "utf-8" },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1",
+        // The page reaches below notches (styles.css adds the safe areas), and the keyboard
+        // covers the bottom bar instead of pushing it up.
+        content:
+          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual",
       },
-      {
-        title: "TanStack Start Starter",
-      },
+      { title: "TutorTrack" },
     ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-    ],
+    links: [{ rel: "stylesheet", href: appCss }],
   }),
   shellComponent: RootDocument,
 });
 
-const queryClient = new QueryClient();
-
-function RootDocument({ children }: { children: React.ReactNode }) {
-  const { user, session } = Route.useLoaderData();
-
+function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body className="antialiased">
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider user={user} session={session}>
-            <AppwriteProvider>{children}</AppwriteProvider>
-          </AuthProvider>
-        </QueryClientProvider>
+      <body className="bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground antialiased">
+        {/* Its inline script sets the theme class before anything is painted. */}
+        <ThemeProvider
+          attribute="class"
+          // Not the default "theme", which other projects on localhost use as well.
+          storageKey="tutor-track-theme"
+          disableTransitionOnChange
+        >
+          <ClientOnly>
+            <NavigationProgress />
+          </ClientOnly>
+          {children}
+          <Toast.Provider placement="bottom end" />
+        </ThemeProvider>
         <TanStackDevtools
-          config={{
-            position: "bottom-right",
-          }}
+          config={{ position: "middle-right" }}
           plugins={[
-            {
-              name: "Tanstack Router",
-              render: <TanStackRouterDevtoolsPanel />,
-            },
+            { name: "TanStack Router", render: <TanStackRouterDevtoolsPanel /> },
           ]}
         />
         <Scripts />

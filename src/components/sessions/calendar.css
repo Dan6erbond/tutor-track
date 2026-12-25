@@ -1,0 +1,64 @@
+/*
+ * FullCalendar in the colours of the app. Its "classic" theme reads the variables below;
+ * they point to the theme in src/styles.css, so dark mode follows by itself.
+ */
+.session-calendar {
+  --fc-classic-primary: var(--focus);
+  --fc-classic-primary-foreground: var(--accent-foreground);
+  --fc-classic-event: var(--accent);
+  --fc-classic-event-contrast: var(--accent-foreground);
+  --fc-classic-highlight: color-mix(in srgb, var(--accent) 30%, transparent);
+  --fc-classic-today: color-mix(in srgb, var(--accent) 10%, transparent);
+  --fc-classic-now: var(--danger);
+
+  --fc-classic-background: var(--surface);
+  --fc-classic-faint: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --fc-classic-muted: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --fc-classic-strong: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --fc-classic-foreground: var(--foreground);
+  --fc-classic-faint-foreground: var(--muted);
+  --fc-classic-muted-foreground: var(--muted);
+  --fc-classic-border: var(--border);
+  --fc-classic-strong-border: var(--muted);
+
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-event {
+  border-radius: var(--radius);
+  /* Visible also when the subject has the colour of the background. */
+  border: 1px solid color-mix(in srgb, var(--foreground) 25%, var(--fc-event-color));
+}
+
+.session-event--cancelled {
+  border-style: dashed;
+}
+
+.session-event--cancelled .session-event__title,
+.session-event--cancelled .session-event__time {
+  text-decoration: line-through;
+}
+
+/* FullCalendar shows the hand of a link on every session, with !important. */
+.session-calendar .session-event--movable {
+  cursor: grab !important;
+  /* A long press starts dragging instead of the link preview of iOS. */
+  -webkit-touch-callout: none;
+}
+
+.session-event__time {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.session-event__icon {
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.session-event__title strong {
+  font-weight: 600;
+}

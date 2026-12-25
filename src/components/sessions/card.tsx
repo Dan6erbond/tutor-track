@@ -1,131 +1,98 @@
-import { Button, Card, Chip, Tooltip, type PressEvent } from "@heroui/react";
-import { Check, ChevronRight, Clock, User } from "lucide-react";
-
-import type { TutoringSessions } from "@/lib/appwrite/types";
-import { useUpdateSessionMutationOptions } from "@/mutations/sessions";
-import { buttonVariants } from "@heroui/styles";
+import { Button, Card, Chip, cn, Tooltip } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { BookOpen, Check, ChevronRight, Clock } from "lucide-react";
+
+import { useDb } from "@/hooks/use-db";
+import type { Session } from "@/lib/appwrite/rows";
+import {
+  formatDayOfMonth,
+  formatMonth,
+  formatTime,
+  formatWeekday,
+} from "@/lib/format";
+import { SESSION_STATUS, sessionStatus } from "@/lib/session-status";
+import { sessionMutations } from "@/mutations/sessions";
 
 interface SessionCardProps {
-  session: TutoringSessions;
+  session: Session;
+  /** What the card is titled with; "date" where every session is of the same student. */
+  title?: "student" | "date";
 }
 
-export function SessionCard({ session }: SessionCardProps) {
-  const isCancelled = !!session.cancelledAt;
-  const isCompleted = !!session.completedAt;
-  const isPendingAction = !isCancelled && !isCompleted;
-
-  const updateMutation = useMutation(useUpdateSessionMutationOptions());
-
-  const handleMarkComplete = (_: PressEvent) => {
-    updateMutation.mutate({
-      sessionId: session.$id,
-      data: {
-        completedAt: new Date().toISOString(),
-      },
-    });
-  };
-
-  const statusColor = isCancelled
-    ? "danger"
-    : isCompleted
-      ? "success"
-      : "accent";
-  const statusLabel = isCancelled
-    ? "Cancelled"
-    : isCompleted
-      ? "Completed"
-      : "Upcoming";
+export function SessionCard({ session, title = "student" }: SessionCardProps) {
+  const setStatus = useMutation(sessionMutations.setStatus(useDb(), session.$id));
+  const status = sessionStatus(session);
+  const { label, color, text } = SESSION_STATUS[status];
+  const studentName = session.student?.name ?? "Unknown student";
+  // Names the row in link and button labels, which screen readers list without their context.
+  const description = `session with ${studentName} on ${formatWeekday(session.date)}`;
 
   return (
-    <Card className="p-4 md:p-6 rounded-[32px] border-2 border-transparent hover:border-accent-soft-hover hover:bg-accent/5 transition-all group shadow-none bg-muted/20">
-      <div className="flex items-center gap-6">
-        {/* Date Badge */}
-        <div
-          className={`hidden sm:flex flex-col items-center justify-center size-16 rounded-2xl bg-background border-2 transition-colors
-          ${isCancelled ? "border-danger/30" : isCompleted ? "border-success/30" : "border-divider group-hover:border-accent/30"}`}
-        >
-          <span
-            className={`text-[10px] font-black uppercase ${isCancelled ? "text-danger" : isCompleted ? "text-success" : "text-accent"}`}
-          >
-            {new Date(session.date).toLocaleDateString(undefined, {
-              month: "short",
-            })}
+    <Card className="stretched-card @container p-4 sm:p-5">
+      <div className="flex items-center gap-3 @md:gap-5">
+        <div className="hidden size-14 shrink-0 flex-col items-center justify-center rounded-xl border border-separator @md:flex">
+          <span className={cn("text-xs font-semibold uppercase", text)}>
+            {formatMonth(session.date)}
           </span>
-          <span className="text-2xl font-black tabular-nums">
-            {new Date(session.date).getDate()}
+          <span className="text-xl font-semibold tabular-nums">
+            {formatDayOfMonth(session.date)}
           </span>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xl font-black truncate">
-              {session.student?.name || "Unknown Student"}
+        <div className="min-w-0 flex-1 space-y-1">
+          {/* A long name takes the whole line and moves the status below it. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="max-w-full truncate title-card">
+              <Link
+                to="/app/sessions/$sessionId"
+                params={{ sessionId: session.$id }}
+                aria-label={`Open ${description}`}
+                className="stretched-link"
+              >
+                {title === "date" ? formatWeekday(session.date) : studentName}
+              </Link>
             </h3>
-            <Chip
-              size="sm"
-              variant="soft"
-              color={statusColor}
-              className="font-bold uppercase text-[10px]"
-            >
-              {statusLabel}
+            <Chip size="sm" variant="soft" color={color}>
+              {label}
             </Chip>
           </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <Clock className="size-4 text-accent" />
-              {new Date(session.date).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-              {session.duration && ` (${session.duration}m)`}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <User className="size-4 text-accent" />
-              {session.subject?.name || "General Tutoring"}
-            </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+            <span className="flex items-center gap-1.5">
+              <Clock className="size-4 shrink-0 text-accent" />
+              {title === "student" && (
+                <span className="@md:hidden">{formatWeekday(session.date)},</span>
+              )}
+              {formatTime(session.date)}
+              {!!session.duration && ` (${session.duration} min)`}
+            </span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <BookOpen className="size-4 shrink-0 text-accent" />
+              <span className="truncate">
+                {session.subject?.name ?? "No subject"}
+              </span>
+            </span>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2">
-          {isPendingAction && (
+        {status === "scheduled" && (
+          <div className="stretched-actions">
             <Tooltip closeDelay={0}>
-              <Tooltip.Trigger>
-                <Button
-                  isIconOnly
-                  size="md"
-                  variant="secondary"
-                  onPress={handleMarkComplete}
-                  isPending={updateMutation.isPending}
-                  className="rounded-2xl bg-success/10 text-success hover:bg-success hover:text-white transition-all size-12"
-                >
-                  <Check className="size-5" />
-                </Button>
-              </Tooltip.Trigger>
-              <Tooltip.Content>
-                <Tooltip.Arrow />
-                Mark as Completed
-              </Tooltip.Content>
+              <Button
+                isIconOnly
+                variant="secondary"
+                aria-label={`Mark ${description} as completed`}
+                className="text-success"
+                isPending={setStatus.isPending}
+                onPress={() => setStatus.mutate("completed")}
+              >
+                <Check className="size-5" />
+              </Button>
+              <Tooltip.Content>Mark as completed</Tooltip.Content>
             </Tooltip>
-          )}
-
-          <Link
-            to="/app/sessions/$sessionId"
-            params={{ sessionId: session.$id }}
-            className={buttonVariants({
-              variant: "ghost",
-              isIconOnly: true,
-              className:
-                "rounded-2xl size-12 group-hover:bg-accent group-hover:text-accent-foreground transition-all",
-            })}
-          >
-            <ChevronRight className="size-6" />
-          </Link>
-        </div>
+          </div>
+        )}
+        <ChevronRight className="hidden size-5 shrink-0 text-muted @md:block" />
       </div>
     </Card>
   );

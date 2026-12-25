@@ -1,31 +1,13 @@
-import { Account, Client, Storage, TablesDB, Teams } from "appwrite";
+import { Client, Storage, TablesDB } from "appwrite";
 
-export { ID } from "appwrite";
+import { env } from "@/lib/env";
 
-export const createClient = (session?: string | null) => {
-  const client = new Client();
+/** Appwrite services acting as the signed-in user, so row security applies. */
+export function createClient(session: string) {
+  const client = new Client()
+    .setEndpoint(env.VITE_APPWRITE_ENDPOINT)
+    .setProject(env.VITE_APPWRITE_PROJECT_ID)
+    .setSession(session);
 
-  client
-    .setEndpoint(import.meta.env.VITE_APPWRITE_ENDPOINT!)
-    .setProject(import.meta.env.VITE_APPWRITE_PROJECT_ID!);
-
-  if (session) {
-    client.setSession(session);
-  }
-
-  return {
-    client,
-    get account() {
-      return new Account(client);
-    },
-    get tables() {
-      return new TablesDB(client);
-    },
-    get storage() {
-      return new Storage(client);
-    },
-    get teams() {
-      return new Teams(client);
-    },
-  };
-};
+  return { tables: new TablesDB(client), storage: new Storage(client) };
+}

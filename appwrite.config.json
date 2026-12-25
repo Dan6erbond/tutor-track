@@ -104,40 +104,26 @@
                     "side": "child"
                 },
                 {
-                    "key": "paymentConfirmations",
-                    "type": "relationship",
+                    "key": "hourlyRate",
+                    "type": "double",
                     "required": false,
                     "array": false,
-                    "relatedTable": "payment_confirmations",
-                    "relationType": "manyToOne",
-                    "twoWay": true,
-                    "twoWayKey": "student",
-                    "onDelete": "setNull",
-                    "side": "child"
+                    "default": null,
+                    "min": 0,
+                    "max": 1.7976931348623157e+308
                 }
             ],
             "indexes": [
                 {
-                    "key": "name_fts_idx",
-                    "type": "fulltext",
+                    "key": "user_archived_name_idx",
+                    "type": "key",
                     "status": "available",
                     "columns": [
+                        "userId",
+                        "archivedAt",
                         "name"
                     ],
-                    "orders": [
-                        "asc"
-                    ]
-                },
-                {
-                    "key": "email_fts_idx",
-                    "type": "fulltext",
-                    "status": "available",
-                    "columns": [
-                        "email"
-                    ],
-                    "orders": [
-                        "asc"
-                    ]
+                    "orders": []
                 }
             ]
         },
@@ -189,9 +175,29 @@
                     "twoWayKey": "subject",
                     "onDelete": "setNull",
                     "side": "child"
+                },
+                {
+                    "key": "archivedAt",
+                    "type": "datetime",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "format": ""
                 }
             ],
-            "indexes": []
+            "indexes": [
+                {
+                    "key": "user_archived_name_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "userId",
+                        "archivedAt",
+                        "name"
+                    ],
+                    "orders": []
+                }
+            ]
         },
         {
             "$id": "tutoring_sessions",
@@ -293,88 +299,31 @@
                     "default": null,
                     "min": -1.7976931348623157e+308,
                     "max": 1.7976931348623157e+308
-                },
-                {
-                    "key": "paymentConfirmations",
-                    "type": "relationship",
-                    "required": false,
-                    "array": false,
-                    "relatedTable": "payment_confirmations",
-                    "relationType": "manyToMany",
-                    "twoWay": true,
-                    "twoWayKey": "sessions",
-                    "onDelete": "setNull",
-                    "side": "child"
                 }
             ],
-            "indexes": []
-        },
-        {
-            "$id": "payment_confirmations",
-            "$permissions": [
-                "create(\"users\")"
-            ],
-            "databaseId": "69d53796001b42b894ba",
-            "name": "payment_confirmations",
-            "enabled": true,
-            "rowSecurity": true,
-            "columns": [
+            "indexes": [
                 {
-                    "key": "userId",
-                    "type": "varchar",
-                    "required": true,
-                    "array": false,
-                    "size": 32,
-                    "default": null,
-                    "encrypt": false
+                    "key": "user_date_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "userId",
+                        "date"
+                    ],
+                    "orders": []
                 },
                 {
-                    "key": "template",
-                    "type": "relationship",
-                    "required": false,
-                    "array": false,
-                    "relatedTable": "document_templates",
-                    "relationType": "manyToOne",
-                    "twoWay": true,
-                    "twoWayKey": "paymentConfirmations",
-                    "onDelete": "setNull",
-                    "side": "parent"
-                },
-                {
-                    "key": "sessions",
-                    "type": "relationship",
-                    "required": false,
-                    "array": false,
-                    "relatedTable": "tutoring_sessions",
-                    "relationType": "manyToMany",
-                    "twoWay": true,
-                    "twoWayKey": "paymentConfirmations",
-                    "onDelete": "setNull",
-                    "side": "parent"
-                },
-                {
-                    "key": "student",
-                    "type": "relationship",
-                    "required": false,
-                    "array": false,
-                    "relatedTable": "students",
-                    "relationType": "manyToOne",
-                    "twoWay": true,
-                    "twoWayKey": "paymentConfirmations",
-                    "onDelete": "setNull",
-                    "side": "parent"
-                },
-                {
-                    "key": "fileId",
-                    "type": "varchar",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": null,
-                    "encrypt": false
+                    "key": "user_paid_completed_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "userId",
+                        "paidAt",
+                        "completedAt"
+                    ],
+                    "orders": []
                 }
-            ],
-            "indexes": []
+            ]
         },
         {
             "$id": "document_templates",
@@ -410,18 +359,122 @@
                     "array": false,
                     "default": null,
                     "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "user_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "userId"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "documents",
+            "$permissions": [
+                "create(\"users\")"
+            ],
+            "databaseId": "69d53796001b42b894ba",
+            "name": "documents",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                {
+                    "key": "userId",
+                    "type": "varchar",
+                    "required": true,
+                    "array": false,
+                    "size": 32,
+                    "default": null,
+                    "encrypt": false
                 },
                 {
-                    "key": "paymentConfirmations",
+                    "key": "name",
+                    "type": "varchar",
+                    "required": true,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "type",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "payment_confirmation",
+                        "income_listing"
+                    ]
+                },
+                {
+                    "key": "periodStart",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "size": 10,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "periodEnd",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "size": 10,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "fileId",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "student",
                     "type": "relationship",
                     "required": false,
                     "array": false,
-                    "relatedTable": "payment_confirmations",
+                    "relatedTable": "students",
                     "relationType": "manyToOne",
-                    "twoWay": true,
-                    "twoWayKey": "template",
+                    "twoWay": false,
+                    "twoWayKey": "documents",
                     "onDelete": "setNull",
-                    "side": "child"
+                    "side": "parent"
+                },
+                {
+                    "key": "template",
+                    "type": "relationship",
+                    "required": false,
+                    "array": false,
+                    "relatedTable": "document_templates",
+                    "relationType": "manyToOne",
+                    "twoWay": false,
+                    "twoWayKey": "documents",
+                    "onDelete": "setNull",
+                    "side": "parent"
+                },
+                {
+                    "key": "sessions",
+                    "type": "relationship",
+                    "required": false,
+                    "array": false,
+                    "relatedTable": "tutoring_sessions",
+                    "relationType": "manyToMany",
+                    "twoWay": false,
+                    "twoWayKey": "documents",
+                    "onDelete": "setNull",
+                    "side": "parent"
                 }
             ],
             "indexes": []

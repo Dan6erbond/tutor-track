@@ -9,24 +9,26 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/app'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSubjectsRouteImport } from './routes/app/subjects'
-import { Route as AppStudentsRouteImport } from './routes/app/students'
-import { Route as AppTemplatesIndexRouteImport } from './routes/app/templates/index'
-import { Route as AppSessionsIndexRouteImport } from './routes/app/sessions/index'
-import { Route as AppConfirmationsIndexRouteImport } from './routes/app/confirmations/index'
-import { Route as AppTemplatesNewRouteImport } from './routes/app/templates/new'
-import { Route as AppTemplatesTemplateIdRouteImport } from './routes/app/templates/$templateId'
-import { Route as AppSessionsSessionIdRouteImport } from './routes/app/sessions/$sessionId'
-import { Route as AppConfirmationsConfirmationIdRouteImport } from './routes/app/confirmations/$confirmationId'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
+import { Route as AppDocumentsIndexRouteImport } from './routes/app/documents/index'
+import { Route as AppDocumentsDocumentIdRouteImport } from './routes/app/documents/$documentId'
+import { Route as AppDocumentsIncomeRouteImport } from './routes/app/documents/income'
+import { Route as AppSessionsIndexRouteImport } from './routes/app/sessions/index'
+import { Route as AppSessionsSessionIdRouteImport } from './routes/app/sessions/$sessionId'
+import { Route as AppStudentsIndexRouteImport } from './routes/app/students/index'
+import { Route as AppStudentsStudentIdRouteImport } from './routes/app/students/$studentId'
+import { Route as AppTemplatesIndexRouteImport } from './routes/app/templates/index'
+import { Route as AppTemplatesTemplateIdRouteImport } from './routes/app/templates/$templateId'
+import { Route as AppTemplatesNewRouteImport } from './routes/app/templates/new'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -34,9 +36,9 @@ const AppRoute = AppRouteImport.update({
   path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -49,14 +51,24 @@ const AppSubjectsRoute = AppSubjectsRouteImport.update({
   path: '/subjects',
   getParentRoute: () => AppRoute,
 } as any)
-const AppStudentsRoute = AppStudentsRouteImport.update({
-  id: '/students',
-  path: '/students',
+const ApiFilesIdRoute = ApiFilesIdRouteImport.update({
+  id: '/api/files/$id',
+  path: '/api/files/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDocumentsIndexRoute = AppDocumentsIndexRouteImport.update({
+  id: '/documents/',
+  path: '/documents/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppTemplatesIndexRoute = AppTemplatesIndexRouteImport.update({
-  id: '/templates/',
-  path: '/templates/',
+const AppDocumentsDocumentIdRoute = AppDocumentsDocumentIdRouteImport.update({
+  id: '/documents/$documentId',
+  path: '/documents/$documentId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDocumentsIncomeRoute = AppDocumentsIncomeRouteImport.update({
+  id: '/documents/income',
+  path: '/documents/income',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSessionsIndexRoute = AppSessionsIndexRouteImport.update({
@@ -64,14 +76,24 @@ const AppSessionsIndexRoute = AppSessionsIndexRouteImport.update({
   path: '/sessions/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppConfirmationsIndexRoute = AppConfirmationsIndexRouteImport.update({
-  id: '/confirmations/',
-  path: '/confirmations/',
+const AppSessionsSessionIdRoute = AppSessionsSessionIdRouteImport.update({
+  id: '/sessions/$sessionId',
+  path: '/sessions/$sessionId',
   getParentRoute: () => AppRoute,
 } as any)
-const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
-  id: '/templates/new',
-  path: '/templates/new',
+const AppStudentsIndexRoute = AppStudentsIndexRouteImport.update({
+  id: '/students/',
+  path: '/students/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStudentsStudentIdRoute = AppStudentsStudentIdRouteImport.update({
+  id: '/students/$studentId',
+  path: '/students/$studentId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatesIndexRoute = AppTemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTemplatesTemplateIdRoute = AppTemplatesTemplateIdRouteImport.update({
@@ -79,52 +101,45 @@ const AppTemplatesTemplateIdRoute = AppTemplatesTemplateIdRouteImport.update({
   path: '/templates/$templateId',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSessionsSessionIdRoute = AppSessionsSessionIdRouteImport.update({
-  id: '/sessions/$sessionId',
-  path: '/sessions/$sessionId',
+const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
+  id: '/templates/new',
+  path: '/templates/new',
   getParentRoute: () => AppRoute,
-} as any)
-const AppConfirmationsConfirmationIdRoute =
-  AppConfirmationsConfirmationIdRouteImport.update({
-    id: '/confirmations/$confirmationId',
-    path: '/confirmations/$confirmationId',
-    getParentRoute: () => AppRoute,
-  } as any)
-const ApiFilesIdRoute = ApiFilesIdRouteImport.update({
-  id: '/api/files/$id',
-  path: '/api/files/$id',
-  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/app/students': typeof AppStudentsRoute
   '/app/subjects': typeof AppSubjectsRoute
   '/app/': typeof AppIndexRoute
   '/api/files/$id': typeof ApiFilesIdRoute
-  '/app/confirmations/$confirmationId': typeof AppConfirmationsConfirmationIdRoute
+  '/app/documents/$documentId': typeof AppDocumentsDocumentIdRoute
+  '/app/documents/income': typeof AppDocumentsIncomeRoute
   '/app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
+  '/app/students/$studentId': typeof AppStudentsStudentIdRoute
   '/app/templates/$templateId': typeof AppTemplatesTemplateIdRoute
   '/app/templates/new': typeof AppTemplatesNewRoute
-  '/app/confirmations/': typeof AppConfirmationsIndexRoute
+  '/app/documents/': typeof AppDocumentsIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
+  '/app/students/': typeof AppStudentsIndexRoute
   '/app/templates/': typeof AppTemplatesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/app/students': typeof AppStudentsRoute
   '/app/subjects': typeof AppSubjectsRoute
   '/app': typeof AppIndexRoute
   '/api/files/$id': typeof ApiFilesIdRoute
-  '/app/confirmations/$confirmationId': typeof AppConfirmationsConfirmationIdRoute
+  '/app/documents/$documentId': typeof AppDocumentsDocumentIdRoute
+  '/app/documents/income': typeof AppDocumentsIncomeRoute
   '/app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
+  '/app/students/$studentId': typeof AppStudentsStudentIdRoute
   '/app/templates/$templateId': typeof AppTemplatesTemplateIdRoute
   '/app/templates/new': typeof AppTemplatesNewRoute
-  '/app/confirmations': typeof AppConfirmationsIndexRoute
+  '/app/documents': typeof AppDocumentsIndexRoute
   '/app/sessions': typeof AppSessionsIndexRoute
+  '/app/students': typeof AppStudentsIndexRoute
   '/app/templates': typeof AppTemplatesIndexRoute
 }
 export interface FileRoutesById {
@@ -132,16 +147,18 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/app/students': typeof AppStudentsRoute
   '/app/subjects': typeof AppSubjectsRoute
   '/app/': typeof AppIndexRoute
   '/api/files/$id': typeof ApiFilesIdRoute
-  '/app/confirmations/$confirmationId': typeof AppConfirmationsConfirmationIdRoute
+  '/app/documents/$documentId': typeof AppDocumentsDocumentIdRoute
+  '/app/documents/income': typeof AppDocumentsIncomeRoute
   '/app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
+  '/app/students/$studentId': typeof AppStudentsStudentIdRoute
   '/app/templates/$templateId': typeof AppTemplatesTemplateIdRoute
   '/app/templates/new': typeof AppTemplatesNewRoute
-  '/app/confirmations/': typeof AppConfirmationsIndexRoute
+  '/app/documents/': typeof AppDocumentsIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
+  '/app/students/': typeof AppStudentsIndexRoute
   '/app/templates/': typeof AppTemplatesIndexRoute
 }
 export interface FileRouteTypes {
@@ -150,47 +167,53 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/login'
-    | '/app/students'
     | '/app/subjects'
     | '/app/'
     | '/api/files/$id'
-    | '/app/confirmations/$confirmationId'
+    | '/app/documents/$documentId'
+    | '/app/documents/income'
     | '/app/sessions/$sessionId'
+    | '/app/students/$studentId'
     | '/app/templates/$templateId'
     | '/app/templates/new'
-    | '/app/confirmations/'
+    | '/app/documents/'
     | '/app/sessions/'
+    | '/app/students/'
     | '/app/templates/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
-    | '/app/students'
     | '/app/subjects'
     | '/app'
     | '/api/files/$id'
-    | '/app/confirmations/$confirmationId'
+    | '/app/documents/$documentId'
+    | '/app/documents/income'
     | '/app/sessions/$sessionId'
+    | '/app/students/$studentId'
     | '/app/templates/$templateId'
     | '/app/templates/new'
-    | '/app/confirmations'
+    | '/app/documents'
     | '/app/sessions'
+    | '/app/students'
     | '/app/templates'
   id:
     | '__root__'
     | '/'
     | '/app'
     | '/login'
-    | '/app/students'
     | '/app/subjects'
     | '/app/'
     | '/api/files/$id'
-    | '/app/confirmations/$confirmationId'
+    | '/app/documents/$documentId'
+    | '/app/documents/income'
     | '/app/sessions/$sessionId'
+    | '/app/students/$studentId'
     | '/app/templates/$templateId'
     | '/app/templates/new'
-    | '/app/confirmations/'
+    | '/app/documents/'
     | '/app/sessions/'
+    | '/app/students/'
     | '/app/templates/'
   fileRoutesById: FileRoutesById
 }
@@ -203,11 +226,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -217,11 +240,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -238,18 +261,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubjectsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/students': {
-      id: '/app/students'
-      path: '/students'
-      fullPath: '/app/students'
-      preLoaderRoute: typeof AppStudentsRouteImport
+    '/api/files/$id': {
+      id: '/api/files/$id'
+      path: '/api/files/$id'
+      fullPath: '/api/files/$id'
+      preLoaderRoute: typeof ApiFilesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/documents/': {
+      id: '/app/documents/'
+      path: '/documents'
+      fullPath: '/app/documents/'
+      preLoaderRoute: typeof AppDocumentsIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/templates/': {
-      id: '/app/templates/'
-      path: '/templates'
-      fullPath: '/app/templates/'
-      preLoaderRoute: typeof AppTemplatesIndexRouteImport
+    '/app/documents/$documentId': {
+      id: '/app/documents/$documentId'
+      path: '/documents/$documentId'
+      fullPath: '/app/documents/$documentId'
+      preLoaderRoute: typeof AppDocumentsDocumentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/documents/income': {
+      id: '/app/documents/income'
+      path: '/documents/income'
+      fullPath: '/app/documents/income'
+      preLoaderRoute: typeof AppDocumentsIncomeRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/sessions/': {
@@ -259,18 +296,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSessionsIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/confirmations/': {
-      id: '/app/confirmations/'
-      path: '/confirmations'
-      fullPath: '/app/confirmations/'
-      preLoaderRoute: typeof AppConfirmationsIndexRouteImport
+    '/app/sessions/$sessionId': {
+      id: '/app/sessions/$sessionId'
+      path: '/sessions/$sessionId'
+      fullPath: '/app/sessions/$sessionId'
+      preLoaderRoute: typeof AppSessionsSessionIdRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/templates/new': {
-      id: '/app/templates/new'
-      path: '/templates/new'
-      fullPath: '/app/templates/new'
-      preLoaderRoute: typeof AppTemplatesNewRouteImport
+    '/app/students/': {
+      id: '/app/students/'
+      path: '/students'
+      fullPath: '/app/students/'
+      preLoaderRoute: typeof AppStudentsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/students/$studentId': {
+      id: '/app/students/$studentId'
+      path: '/students/$studentId'
+      fullPath: '/app/students/$studentId'
+      preLoaderRoute: typeof AppStudentsStudentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/templates/': {
+      id: '/app/templates/'
+      path: '/templates'
+      fullPath: '/app/templates/'
+      preLoaderRoute: typeof AppTemplatesIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/templates/$templateId': {
@@ -280,53 +331,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTemplatesTemplateIdRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/sessions/$sessionId': {
-      id: '/app/sessions/$sessionId'
-      path: '/sessions/$sessionId'
-      fullPath: '/app/sessions/$sessionId'
-      preLoaderRoute: typeof AppSessionsSessionIdRouteImport
+    '/app/templates/new': {
+      id: '/app/templates/new'
+      path: '/templates/new'
+      fullPath: '/app/templates/new'
+      preLoaderRoute: typeof AppTemplatesNewRouteImport
       parentRoute: typeof AppRoute
-    }
-    '/app/confirmations/$confirmationId': {
-      id: '/app/confirmations/$confirmationId'
-      path: '/confirmations/$confirmationId'
-      fullPath: '/app/confirmations/$confirmationId'
-      preLoaderRoute: typeof AppConfirmationsConfirmationIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/api/files/$id': {
-      id: '/api/files/$id'
-      path: '/api/files/$id'
-      fullPath: '/api/files/$id'
-      preLoaderRoute: typeof ApiFilesIdRouteImport
-      parentRoute: typeof rootRouteImport
     }
   }
 }
 
 interface AppRouteChildren {
-  AppStudentsRoute: typeof AppStudentsRoute
   AppSubjectsRoute: typeof AppSubjectsRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppConfirmationsConfirmationIdRoute: typeof AppConfirmationsConfirmationIdRoute
+  AppDocumentsDocumentIdRoute: typeof AppDocumentsDocumentIdRoute
+  AppDocumentsIncomeRoute: typeof AppDocumentsIncomeRoute
   AppSessionsSessionIdRoute: typeof AppSessionsSessionIdRoute
+  AppStudentsStudentIdRoute: typeof AppStudentsStudentIdRoute
   AppTemplatesTemplateIdRoute: typeof AppTemplatesTemplateIdRoute
   AppTemplatesNewRoute: typeof AppTemplatesNewRoute
-  AppConfirmationsIndexRoute: typeof AppConfirmationsIndexRoute
+  AppDocumentsIndexRoute: typeof AppDocumentsIndexRoute
   AppSessionsIndexRoute: typeof AppSessionsIndexRoute
+  AppStudentsIndexRoute: typeof AppStudentsIndexRoute
   AppTemplatesIndexRoute: typeof AppTemplatesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppStudentsRoute: AppStudentsRoute,
   AppSubjectsRoute: AppSubjectsRoute,
   AppIndexRoute: AppIndexRoute,
-  AppConfirmationsConfirmationIdRoute: AppConfirmationsConfirmationIdRoute,
+  AppDocumentsDocumentIdRoute: AppDocumentsDocumentIdRoute,
+  AppDocumentsIncomeRoute: AppDocumentsIncomeRoute,
   AppSessionsSessionIdRoute: AppSessionsSessionIdRoute,
+  AppStudentsStudentIdRoute: AppStudentsStudentIdRoute,
   AppTemplatesTemplateIdRoute: AppTemplatesTemplateIdRoute,
   AppTemplatesNewRoute: AppTemplatesNewRoute,
-  AppConfirmationsIndexRoute: AppConfirmationsIndexRoute,
+  AppDocumentsIndexRoute: AppDocumentsIndexRoute,
   AppSessionsIndexRoute: AppSessionsIndexRoute,
+  AppStudentsIndexRoute: AppStudentsIndexRoute,
   AppTemplatesIndexRoute: AppTemplatesIndexRoute,
 }
 

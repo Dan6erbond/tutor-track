@@ -1,48 +1,29 @@
-import { databaseId, tableIds } from "@/lib/appwrite/const";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { mutationOptions } from "@tanstack/react-query";
 
-import { useAppwrite } from "@/contexts/appwrite";
+import type { Db } from "@/lib/appwrite/db";
+import type { RowInput } from "@/lib/appwrite/rows";
+import type { RowId } from "@/lib/schemas/common";
 
-export function useSubjectMutations() {
-  const { tables } = useAppwrite();
-  const queryClient = useQueryClient();
+type SubjectInput = RowInput["subjects"];
 
-  const updateSubject = useMutation({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: { name: string; color: string };
-    }) => {
-      return await tables.updateRow({
-        databaseId,
-        tableId: tableIds.subjects,
-        rowId: id,
-        data,
-      });
-    },
-    onSuccess: () => {
-      // Invalidate all subject queries to refresh the list
-      queryClient.invalidateQueries({ queryKey: ["subjects"] });
-    },
-  });
+export const subjectMutations = {
+  create: (db: Db) =>
+    mutationOptions({
+      mutationFn: (data: SubjectInput) => db.create("subjects", data),
+      meta: { writes: ["subjects"], success: "Subject created" },
+    }),
 
-  const archiveSubject = useMutation({
-    mutationFn: async (id: string) => {
-      return await tables.updateRow({
-        databaseId,
-        tableId: tableIds.subjects,
-        rowId: id,
-        data: {
-          archivedAt: new Date().toISOString(),
-        },
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subjects"] });
-    },
-  });
+  update: (db: Db, id: RowId<"subjects">) =>
+    mutationOptions({
+      mutationFn: (data: Partial<SubjectInput>) =>
+        db.update("subjects", id, data),
+      meta: { writes: ["subjects"], success: "Subject saved" },
+    }),
 
-  return { updateSubject, archiveSubject };
-}
+  archive: (db: Db, id: RowId<"subjects">) =>
+    mutationOptions({
+      mutationFn: () =>
+        db.update("subjects", id, { archivedAt: new Date().toISOString() }),
+      meta: { writes: ["subjects"], success: "Subject archived" },
+    }),
+};

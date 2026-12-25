@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 @import "@heroui/styles";
+@import "@fontsource-variable/inter";
+
+/* The accent is too light for text, so `text-accent` gets its own colour. */
+@theme inline {
+  --text-color-accent: var(--accent-text);
+}
 
 /*
  * HeroUI Theme Customization
@@ -17,6 +23,9 @@
   /* Theme Colors (Light Mode) */
   --accent: oklch(77.00% 0.1300 305.00);
   --accent-foreground: oklch(15% 0.0260 305.00);
+  /* At least 4.5:1 on every surface, also on the soft accent. */
+  --accent-text: oklch(50.00% 0.1900 305.00);
+  --accent-soft-foreground: var(--accent-text);
   --background: oklch(97.02% 0.0015 305.00);
   --border: oklch(90.00% 0.0015 305.00);
   --danger: oklch(65.32% 0.2335 31.88);
@@ -28,7 +37,7 @@
   --field-placeholder: oklch(55.17% 0.0030 305.00);
   --focus: oklch(77.00% 0.1300 305.00);
   --foreground: oklch(21.03% 0.0015 305.00);
-  --muted: oklch(55.17% 0.0030 305.00);
+  --muted: oklch(53.50% 0.0030 305.00);
   --overlay: oklch(100.00% 0.0004 305.00);
   --overlay-foreground: oklch(21.03% 0.0015 305.00);
   --scrollbar: oklch(87.10% 0.0015 305.00);
@@ -51,8 +60,7 @@
   --field-radius: 0.75rem;
 
   /* Font Family */
-  /* Make sure to load Inter font in your app */
-  --font-sans: var(--font-inter);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 .dark,
@@ -61,6 +69,7 @@
   /* Theme Colors (Dark Mode) */
   --accent: oklch(77.00% 0.1300 305.00);
   --accent-foreground: oklch(15% 0.0260 305.00);
+  --accent-text: var(--accent);
   --background: oklch(12.00% 0.0015 305.00);
   --border: oklch(28.00% 0.0015 305.00);
   --danger: oklch(59.40% 0.1973 30.77);
@@ -89,4 +98,196 @@
   --surface-tertiary-foreground: oklch(99.11% 0.0015 305.00);
   --warning: oklch(82.03% 0.1392 82.48);
   --warning-foreground: oklch(21.03% 0.0059 82.48);
+}
+
+/*
+ * Space taken by the app's bars. The bottom bar only exists on phones; elsewhere just the
+ * safe area of the device remains.
+ */
+:root {
+  --top-bar-height: calc(4rem + env(safe-area-inset-top, 0px));
+  --bottom-bar-height: env(safe-area-inset-bottom, 0px);
+  --page-padding: 1.5rem;
+  /* Everything around the page content: `calc(100dvh - var(--app-chrome-height))` fills the screen exactly. */
+  --app-chrome-height: calc(
+    var(--top-bar-height) + var(--bottom-bar-height) + 2 * var(--page-padding)
+  );
+
+  /* Keeps a field focused with the keyboard from ending up behind a bar. */
+  scroll-padding-block: var(--top-bar-height) var(--bottom-bar-height);
+
+  @variant sm {
+    --page-padding: 2rem;
+  }
+
+  @variant max-md {
+    &:has([data-bottom-bar]) {
+      --bottom-bar-height: calc(4rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+}
+
+@layer components {
+  .spinner--accent {
+    color: var(--accent-text);
+  }
+
+  .toast-region--bottom-end {
+    bottom: calc(1rem + var(--bottom-bar-height));
+  }
+
+  /* HeroUI limits the width of menus but not of selects, so one long option widened the page. */
+  .select__popover {
+    max-width: calc(100svw - 2rem);
+  }
+
+  .drawer__dialog {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/*
+ * Touch screens: every control is at least 44 pixels high. Minimum sizes in HeroUI's own layer
+ * beat its fixed heights, and a utility class on a single component can still override them.
+ */
+@layer components {
+  @media (pointer: coarse) {
+    .button,
+    .toggle-button,
+    .tabs__tab,
+    .select__trigger,
+    .autocomplete__trigger,
+    .menu-item,
+    .list-box-item,
+    .input,
+    .input-group,
+    .search-field__group,
+    .number-field__group,
+    .date-input-group,
+    .color-input-group {
+      min-height: 2.75rem;
+    }
+
+    .button--icon-only,
+    .toggle-button--icon-only {
+      min-width: 2.75rem;
+    }
+
+    .select__trigger {
+      align-items: center;
+    }
+
+    /* A 44 pixel button around the same 24 pixel circle, which keeps its place. */
+    .drawer__close-trigger,
+    .modal__close-trigger,
+    .alert-dialog__close-trigger {
+      inset-block-start: 0.375rem;
+      inset-inline-end: 0.375rem;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0.625rem;
+      border-radius: 1.375rem;
+      background-clip: content-box;
+    }
+
+    /* The arrow stays at the edge; the tabs below its touch area are faded out there. */
+    .tabs__list-container > .tabs__list-container__scroll-prev,
+    .tabs__list-container > .tabs__list-container__scroll-next {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .tabs__list-container > .tabs__list-container__scroll-prev {
+      justify-content: flex-start;
+    }
+
+    .tabs__list-container > .tabs__list-container__scroll-next {
+      justify-content: flex-end;
+    }
+
+    /* These stay small and only catch touches around them, as far as no other control is there. */
+    .date-picker__trigger {
+      position: relative;
+    }
+
+    .date-picker__trigger,
+    .search-field__clear-button,
+    .calendar__nav-button {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -0.625rem;
+      }
+    }
+
+    .date-picker__trigger::before {
+      inset: -0.875rem -0.75rem;
+    }
+
+    .search-field__clear-button::before {
+      inset: -0.75rem -0.5rem -0.75rem 0;
+    }
+
+    .calendar__nav-button::before {
+      inset-inline: 0;
+    }
+  }
+}
+
+/*
+ * Headings: one utility per level, none heavier than semibold.
+ */
+@utility title-page {
+  @apply text-2xl font-semibold tracking-tight sm:text-3xl;
+}
+
+@utility title-section {
+  @apply text-lg font-semibold tracking-tight;
+}
+
+@utility title-card {
+  @apply text-base font-semibold;
+}
+
+/*
+ * Stretched link: the main action of a card covers the whole card.
+ * `stretched-card` goes on the card, `stretched-link` on its one main link or button,
+ * `stretched-actions` on the wrapper of any other buttons.
+ */
+@utility stretched-card {
+  /* Isolated, so the raised actions never rise above anything outside the card. */
+  @apply relative isolate transition-colors motion-reduce:transition-none;
+
+  /* Follows the link, not the card: no highlight while the pointer is on another button. */
+  @media (hover: hover) {
+    &:has(.stretched-link:hover) {
+      @apply bg-surface-hover;
+    }
+  }
+
+  /* Touch screens have no hover, so a press gives the same feedback there. */
+  &:has(.stretched-link:active) {
+    @apply bg-surface-hover;
+  }
+
+  &:has(.stretched-link:focus-visible) {
+    @apply focus-ring;
+  }
+}
+
+/* The element and everything between it and the card must stay unpositioned and untransformed. */
+@utility stretched-link {
+  cursor: var(--cursor-interactive);
+  /* The card shows the focus ring instead. */
+  @apply no-highlight outline-hidden;
+
+  &::after {
+    content: "";
+    @apply absolute inset-0;
+  }
+}
+
+/* The wrapper also catches clicks on a button that is disabled or pending. */
+@utility stretched-actions {
+  @apply relative z-10;
 }

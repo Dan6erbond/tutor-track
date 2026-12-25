@@ -1,249 +1,254 @@
-import {
-  AlertCircle,
-  ArrowRight,
-  CalendarIcon,
-  ClockIcon,
-  Plus,
-  Users,
-} from "lucide-react";
-import { Card, Chip, buttonVariants } from "@heroui/react";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import {
-  useTutoringSessionsCountOptions,
-  useTutoringSessionsQueryOptions,
-} from "@/queries/sessions";
+import { Button, Card, Chip, Skeleton } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
+import { noop, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, CircleCheck, LayoutDashboard, Plus } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
-import { useQuery } from "@tanstack/react-query";
-import { useStudentsQueryOptions } from "@/queries/students";
+import { SessionCard } from "@/components/sessions/card";
+import { UnpaidStudentCard } from "@/components/students/unpaid-summary";
+import { PageHeader } from "@/components/ui/page-header";
+import { PagedList } from "@/components/ui/paged-list";
+import { useDb } from "@/hooks/use-db";
+import { useToday } from "@/hooks/use-today";
+import { createDb } from "@/lib/appwrite/db";
+import { dayRange } from "@/lib/day";
+import { formatTime, formatWeekday } from "@/lib/format";
+import { sessionQueries } from "@/queries/sessions";
 
 export const Route = createFileRoute("/app/")({
+  loader: ({ context: { auth, queryClient } }) => {
+    const db = createDb(auth);
+    void queryClient.query(sessionQueries.unpaidTotals(db)).catch(noop);
+    // The server does not know the user's time zone, so it cannot tell which day it is.
+    if (typeof window === "undefined") return;
+    const today = dayRange();
+    void queryClient.infiniteQuery(sessionQueries.day(db, today)).catch(noop);
+    void queryClient
+      .infiniteQuery(
+        sessionQueries.list(db, { filter: "open", before: today.from }),
+      )
+      .catch(noop);
+  },
   component: DashboardPage,
 });
 
-export function DashboardPage() {
-  const { data: sessionData, isLoading: sessionsLoading } = useQuery(
-    useTutoringSessionsQueryOptions({ filterUpcoming: true }),
-  );
-
-  const { data: studentData } = useQuery(
-    useStudentsQueryOptions({ limit: 1 }), // Only need the total
-  );
-
-  const { data: unpaidData } = useQuery(
-    useTutoringSessionsCountOptions({ unpaidOnly: true }),
-  );
-
-  const sessions = sessionData?.rows || [];
-  const totalStudents = studentData?.total || 0;
-  const unpaidCount = unpaidData?.total || 0;
-
+function DashboardPage() {
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      {/* Welcome Header */}
-      <header className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight text-foreground">
-            Dashboard
-          </h1>
-          <p className="text-muted-foreground font-medium">
-            Welcome back! Here is what's on your plate today.
-          </p>
-        </div>
-        <div className="flex gap-2 mt-4 sm:mt-0">
+    <div className="space-y-8">
+      <PageHeader
+        icon={LayoutDashboard}
+        title="Dashboard"
+        description="Here is what's on your plate."
+      >
+        <Link
+          to="/app/sessions"
+          search={{ create: true }}
+          className={buttonVariants({ className: "max-md:w-full" })}
+        >
+          <Plus className="size-4" /> New session
+        </Link>
+      </PageHeader>
+
+      <TodaySection />
+      <OpenSection />
+      <UnpaidSection />
+      <AllDone />
+    </div>
+  );
+}
+
+function Section({
+  title,
+  count,
+  action,
+  children,
+}: {
+  title: string;
+  count?: number;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="flex items-center gap-2 title-section">
+          {title}
+          {!!count && (
+            <Chip size="sm" variant="soft" className="tabular-nums">
+              {count}
+            </Chip>
+          )}
+        </h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const SESSION_GRID = "grid grid-cols-1 gap-4 lg:grid-cols-2";
+
+const sectionLink =
+  "flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-accent-soft-foreground";
+
+function TodaySection() {
+  const today = useInfiniteQuery(sessionQueries.day(useDb(), useToday()));
+  return (
+    <Section
+      title="Today"
+      action={
+        <Link to="/app/sessions" className={sectionLink}>
+          Upcoming <ArrowRight className="size-4" />
+        </Link>
+      }
+    >
+      <PagedList query={today} className={SESSION_GRID} empty={<QuietDay />}>
+        {(session) => <SessionCard session={session} />}
+      </PagedList>
+    </Section>
+  );
+}
+
+/** One line instead of an empty box: nothing today, and what comes next. */
+function QuietDay() {
+  const { data: [next] = [] } = useInfiniteQuery(
+    sessionQueries.list(useDb(), { filter: "upcoming" }),
+  );
+  return (
+    <p className="wrap-anywhere text-muted">
+      No sessions today.
+      {next && (
+        <>
+          {" Next: "}
+          <Link
+            to="/app/sessions/$sessionId"
+            params={{ sessionId: next.$id }}
+            className="font-semibold text-foreground underline underline-offset-4"
+          >
+            {next.student?.name ?? "Unknown student"},{" "}
+            {formatWeekday(next.date)}, {formatTime(next.date)}
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** Few enough that the unpaid sessions below stay within reach on a phone. */
+const OPEN_SHOWN = 5;
+
+/** Open sessions before today; those of today are in the section above. */
+const useOpenCount = () =>
+  useQuery(
+    sessionQueries.count(useDb(), "open", { before: useToday().from }),
+  ).data;
+
+function OpenSection() {
+  const { from } = useToday();
+  const open = useInfiniteQuery(
+    sessionQueries.list(useDb(), { filter: "open", before: from }),
+  );
+  const count = useOpenCount();
+  // No placeholder while loading: on most days there is nothing to show.
+  if (!open.isLoadingError && !open.data?.length) return null;
+  return (
+    <Section
+      title="Still open"
+      count={count}
+      action={
+        (open.data?.length ?? 0) > OPEN_SHOWN && (
           <Link
             to="/app/sessions"
-            className={buttonVariants({
-              variant: "primary", // Fixed: 'solid' is not a valid variant
-              className:
-                "font-bold rounded-xl shadow-lg shadow-accent-soft-hover",
-            })}
+            search={{ filter: "open" }}
+            className={sectionLink}
           >
-            <Plus className="mr-2 size-4" strokeWidth={3} />
-            New Session
+            View all <ArrowRight className="size-4" />
           </Link>
-        </div>
-      </header>
+        )
+      }
+    >
+      <PagedList
+        query={{
+          ...open,
+          data: open.data?.slice(0, OPEN_SHOWN),
+          hasNextPage: false,
+        }}
+        className={SESSION_GRID}
+        empty={null}
+      >
+        {(session) => <SessionCard session={session} />}
+      </PagedList>
+    </Section>
+  );
+}
 
-      {/* Responsive Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Content: Upcoming Sessions */}
-        <div className="lg:col-span-2">
-          <Card className="shadow-sm border border-divider bg-background/50 backdrop-blur-sm rounded-3xl overflow-hidden">
-            <Card.Header className="flex flex-row justify-between items-center px-6 py-6 border-b border-divider/50">
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-accent/10 text-accent">
-                    <CalendarIcon size={18} strokeWidth={2.5} />
-                  </div>
-                  <h2 className="text-lg font-black tracking-tight">
-                    Upcoming Sessions
-                  </h2>
-                </div>
-                <p className="text-xs font-medium text-muted-foreground mt-1">
-                  Your scheduled tutoring for the coming days.
-                </p>
-              </div>
-              <Link
-                to="/app/sessions"
-                className="flex items-center gap-1.5 text-sm font-bold text-accent hover:opacity-80 transition-opacity"
-              >
-                View All
-                <ArrowRight size={16} strokeWidth={2.5} />
-              </Link>
-            </Card.Header>
+const STUDENTS_SHOWN = 6;
 
-            <Card.Content className="p-6">
-              {sessionsLoading ? (
-                <div className="flex flex-col items-center justify-center py-12 gap-3">
-                  <div className="size-8 border-4 border-accent-soft border-t-accent rounded-full animate-spin" />
-                  <p className="text-muted-foreground font-medium text-sm animate-pulse">
-                    Retrieving your schedule...
-                  </p>
-                </div>
-              ) : sessions.length === 0 ? (
-                <div className="text-center py-16 border-2 border-dashed border-divider rounded-2xl bg-muted/5">
-                  <div className="mx-auto size-12 rounded-full bg-muted flex items-center justify-center mb-4">
-                    <CalendarIcon className="text-muted-foreground size-6" />
-                  </div>
-                  <p className="text-foreground font-bold">No sessions found</p>
-                  <p className="text-muted-foreground text-sm mt-1">
-                    Ready to start teaching?
-                  </p>
-                  <Link
-                    to="/app/sessions"
-                    className={buttonVariants({
-                      variant: "primary",
-                      size: "md",
-                      className: "mt-6 font-bold rounded-xl",
-                    })}
-                  >
-                    Schedule Your First Session
-                  </Link>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {sessions.map((session) => (
-                    <div
-                      key={session.$id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl border border-divider/50 bg-background hover:border-accent/40 hover:shadow-md hover:shadow-accent/5 transition-all group"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="size-12 rounded-xl bg-accent-soft flex items-center justify-center text-accent shrink-0">
-                          <span className="font-black text-lg">
-                            {(session.student?.name || "U")[0].toUpperCase()}
-                          </span>
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="font-bold text-foreground text-base group-hover:text-accent transition-colors">
-                            {session.student?.name || "Unnamed Student"}
-                          </span>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
-                            <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                              <CalendarIcon
-                                size={13}
-                                className="text-accent/70"
-                              />
-                              {new Date(session.date).toLocaleDateString(
-                                undefined,
-                                {
-                                  weekday: "short",
-                                  month: "short",
-                                  day: "numeric",
-                                },
-                              )}
-                            </span>
-                            <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                              <ClockIcon size={13} className="text-accent/70" />
-                              {new Date(session.date).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+function UnpaidSection() {
+  const [showAll, setShowAll] = useState(false);
+  const {
+    data: totals = [],
+    isPending,
+    isLoadingError,
+    refetch,
+  } = useQuery(sessionQueries.unpaidTotals(useDb()));
 
-                      <div className="flex items-center justify-between sm:justify-end gap-3 mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-t-0 border-divider/50">
-                        <Chip
-                          size="sm"
-                          variant="soft" // Fixed: 'flat' is not a valid variant
-                          className="bg-accent/10 text-accent font-bold px-3 border-none rounded-lg"
-                        >
-                          {session.subject?.name || "General"}
-                        </Chip>
-                        <Link
-                          to="/app/sessions/$sessionId"
-                          params={{ sessionId: session.$id }}
-                          className="size-9 rounded-xl flex items-center justify-center hover:bg-accent hover:text-accent-foreground transition-all border border-divider sm:opacity-0 sm:group-hover:opacity-100"
-                        >
-                          <ArrowRight size={18} strokeWidth={2.5} />
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card.Content>
+  if (isPending) return <Skeleton className="h-24 rounded-3xl" />;
+  if (isLoadingError)
+    return (
+      <Section title="Unpaid">
+        <Card className="flex flex-row items-center justify-between gap-4 p-4">
+          <p>Could not load the unpaid sessions.</p>
+          <Button variant="secondary" size="sm" onPress={() => refetch()}>
+            Try again
+          </Button>
+        </Card>
+      </Section>
+    );
+  if (totals.length === 0) return null;
 
-            <Card.Footer className="px-6 py-4 bg-muted/5 border-t border-divider/50 flex justify-between items-center">
-              <span className="text-xs font-bold text-muted-foreground">
-                Displaying next {sessions.length} sessions
-              </span>
-              <div className="flex -space-x-2">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="size-6 rounded-full border-2 border-background bg-divider"
-                  />
-                ))}
-              </div>
-            </Card.Footer>
-          </Card>
-        </div>
-
-        {/* Sidebar: Quick Stats/Actions */}
-        <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
-            <div className="p-5 rounded-2xl border border-divider bg-background/50 backdrop-blur-sm flex items-center gap-4 hover:border-accent/30 transition-colors">
-              <div className="size-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shadow-inner">
-                <Users size={24} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Total Students
-                </p>
-                <p className="text-2xl font-black text-foreground">
-                  {totalStudents}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-2xl border border-divider bg-background/50 backdrop-blur-sm flex items-center gap-4 hover:border-danger/30 transition-colors group">
-              <div className="size-12 rounded-xl bg-danger/10 text-danger flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform">
-                <AlertCircle size={24} />
-              </div>
-              <div className="flex-1">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Unpaid Sessions
-                </p>
-                <div className="flex items-center justify-between">
-                  <p className="text-2xl font-black text-foreground leading-none mt-1">
-                    {unpaidCount}
-                  </p>
-                  {unpaidCount > 0 && (
-                    <Link
-                      to="/app/sessions"
-                      className="text-[10px] font-black bg-danger/10 text-danger px-2 py-1 rounded-md hover:bg-danger hover:text-white transition-colors"
-                    >
-                      VIEW
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+  return (
+    <Section
+      title="Unpaid"
+      count={totals.reduce((sum, { sessions }) => sum + sessions, 0)}
+      action={
+        <Link
+          to="/app/sessions"
+          search={{ filter: "unpaid" }}
+          className={sectionLink}
+        >
+          View all <ArrowRight className="size-4" />
+        </Link>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {(showAll ? totals : totals.slice(0, STUDENTS_SHOWN)).map((total) => (
+          <UnpaidStudentCard key={total.student?.$id ?? "none"} total={total} />
+        ))}
       </div>
-    </div>
+      {!showAll && totals.length > STUDENTS_SHOWN && (
+        <Button
+          variant="secondary"
+          className="max-sm:w-full"
+          onPress={() => setShowAll(true)}
+        >
+          Show all {totals.length} students
+        </Button>
+      )}
+    </Section>
+  );
+}
+
+/** Closes the page on days when nothing is left to complete or to collect. */
+function AllDone() {
+  const count = useOpenCount();
+  const { data: totals } = useQuery(sessionQueries.unpaidTotals(useDb()));
+  if (count !== 0 || totals?.length !== 0) return null;
+  return (
+    <p className="flex items-center gap-2 text-muted">
+      <CircleCheck className="size-5 shrink-0 text-success" />
+      All past sessions are completed and paid.
+    </p>
   );
 }

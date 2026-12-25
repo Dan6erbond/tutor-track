@@ -1,0 +1,213 @@
+# TutorTrack revamp
+
+**Goal**: rebuild TutorTrack on a clean, type-safe base with current libraries, then improve the interface so that a tutor can plan sessions, follow payments and create documents for students and the tax return with little effort.
+
+**Current state** (25 December 2026): the refactor and the new features are written and committed to `master` locally, but not pushed. Documents have their own table, and the old table and its PDFs are deleted. The type check, the unit tests and the production build pass. Most new screens have not been opened in a browser yet.
+
+**What comes next**: go through the new screens in the browser, check every page at all screen sizes, and fix what turns up.
+
+**What needs the user**:
+
+- Try the new screens in a browser, starting with the income listing and the template editor.
+- Package installs and the Appwrite command line do not work on the development computer at the moment and have to be restored.
+
+## Important to know
+
+### The app and local development share one production database
+
+Everything saved locally is real, and the current Appwrite plan has no backups. Tables, columns and indexes are changed only after approval, one targeted command at a time, never with `appwrite push`.
+
+### Income counts on the day it was received
+
+The income listing uses the payment date and the amount that was really received, in Swiss time. It never uses an amount calculated from the hourly rate. When a payment cannot be loaded, the listing shows an error instead of being incomplete.
+
+### The browser talks to Appwrite directly
+
+The session secret is therefore available to JavaScript in the browser, which weakens the protection of the login cookie. It was like this before the refactor and is not changed.
+
+## What was asked for
+
+### Technical audit and refactor
+
+Review the whole code base for reuse, single responsibility and duplication, prefer established libraries over own code, and update to the latest TanStack and Appwrite versions. In particular:
+
+- **Router**: typed search and path parameters with Zod, and a progress bar while the old page stays visible.
+- **Forms**: shared field components, field groups and one form setup.
+- **Schemas**: one folder for all Zod schemas, with codecs that convert between forms, Appwrite and PDFMe.
+- **Queries**: reusable queries and mutations with cache keys that are easy to refresh, and working pagination.
+- **Appwrite**: the new query features and column types, with every table change announced first.
+- **Project rules**: `AGENTS.md` and skills that stay up to date.
+
+### Interface revamp
+
+Discuss ideas first, then build them. HeroUI is the component library; shadcn registries such as DiceUI serve as inspiration for components it does not have. The whole interface has to be responsive, not only the navigation.
+
+### Templates and tax documents
+
+The most important use of the app is the tax return. Building a template that lists all sessions with totals was too hard, so there should be ready-made templates, an easier editor and a quick way to choose all sessions of a year or period.
+
+## Tasks
+
+### Refactor the data layer, forms and routes
+
+**Status**: done
+
+**Result**: one Appwrite client for all rows and files, cursor pagination, database counts, central cache refreshing, shared form fields, and Zod schemas for forms, routes and stored data. Three independent reviews were done and their findings fixed. Among the old faults that are gone: lists stopped at 25 entries, durations were rounded without notice, and signatures were lost when sessions changed.
+
+**Evidence**: creating, listing, searching, paying, exporting a PDF and deleting were run against the live project with a test account.
+
+### Rewrite the project documentation
+
+**Status**: done
+
+**Result**: `AGENTS.md` describes structure and conventions and leads to skills for data, forms, database changes and PDF templates. The outdated `DEV_DOC.md` was removed.
+
+### Make whole cards clickable
+
+**Status**: done
+
+**Result**: a click anywhere on a card triggers its main action, while other buttons on it keep working.
+
+### Show today's work on the dashboard
+
+**Status**: in progress
+
+**Result**: the dashboard shows today's sessions, open sessions from earlier days that can be completed with one click, and unpaid sessions per student with the amount owed.
+
+**Remaining**: check it in the browser.
+
+### Give each student a page
+
+**Status**: in progress
+
+**Result**: the page has tabs for sessions, unpaid sessions, notes and documents, and buttons to edit, archive, log a session and create a document.
+
+**Remaining**: check it in the browser.
+
+### Add an hourly rate per student
+
+**Status**: in progress
+
+**Result**: students have an optional rate in CHF (column `hourlyRate`). Marking a session as paid suggests the amount, rounded to five centimes, and never replaces an existing one. Totals say when a rate or duration is missing.
+
+**Remaining**: try the suggested amount in the real form.
+
+### Add a filter for open sessions
+
+**Status**: done
+
+**Result**: the filter "Open" shows past sessions that are neither completed nor cancelled.
+
+### Add a calendar
+
+**Status**: in progress
+
+**Result**: the sessions page switches between list and calendar with week, day and month views. Scheduled sessions can be moved and resized by dragging, with an undo. The grid comes from FullCalendar, because HeroUI has none; everything around it is HeroUI.
+
+**Remaining**: nobody has seen it on screen yet. Check loading, dragging, undo, a failed save, dark mode and touch. "Back to sessions" on a session's page always opens the list and should return to the calendar when the user came from there.
+
+### Improve readability and add dark mode
+
+**Status**: in progress
+
+**Result**: purple text is dark enough to read, the Inter font is loaded, and headings and corners follow one rule. The account menu offers System, Light and Dark.
+
+**Remaining**: check that a reload in dark mode does not flash.
+
+### Make the navigation and all pages responsive
+
+**Status**: in progress
+
+**Result**: phones have a bottom bar with a "More" sheet, tablets show icons, and computers show text links. Controls are at least 44 pixels high on touch screens.
+
+**Remaining**: check every page at 320, 390, 768, 1024 and 1280 pixels, including open dropdowns, forms with the keyboard open, and the PDF pages.
+
+### Add a search with Ctrl+K
+
+**Status**: in progress
+
+**Result**: the search finds students and sessions, opens pages and starts new sessions, payment confirmations and income listings.
+
+**Remaining**: check the two document actions in the browser.
+
+### Offer ready-made templates and an easier editor
+
+**Status**: in progress
+
+**Result**: a new template starts from a payment confirmation, an income listing or a blank page. The editor lists all values by plain names, inserts them with one tap and previews the document with example data. PDFMe's designer needs a large screen, so smaller ones offer only renaming and a preview.
+
+**Remaining**: try inserting values in the real designer, open templates made before the refactor, and sign on a real phone. The total or signature sometimes stands alone on the last page.
+
+### Fill variables in every kind of text field
+
+**Status**: done
+
+**Result**: `{studentName}` and the other variables work in "Text" and in "Multi-Variable Text" fields, locked or editable. A locked multi-variable text printed its sample value instead of the real one; this is fixed. The value list now also inserts into a selected multi-variable text.
+
+**Evidence**: a PDF with all four combinations was generated and its text read back.
+
+### Create an income listing for the tax return
+
+**Status**: in progress
+
+**Result**: a year or date range selects all sessions paid in it, with a live total. Single sessions can be unticked, and unpaid sessions and missing amounts are pointed out.
+
+**Remaining**: go through the whole flow with 300 sessions in the final version. An earlier version stored and returned all 300.
+
+### Rename "Confirmations" to "Documents"
+
+**Status**: in progress
+
+**Result**: navigation, page title and address (`/app/documents`) use the general name, because the page holds payment confirmations and income listings. Both are created with a document-and-plus icon. The list and the page show the stored name of each document, for example "Income listing 2025".
+
+**Remaining**: check it in the browser.
+
+### Store the name and period of a document
+
+**Status**: in progress
+
+**Result**: the app uses the new table `documents`, which stores the name, the type and the period. The name is filled in with the year or period, or with the student's name, and can be changed when creating a document and later on its page, also when the PDF is finished. The downloaded file has the same name. A reopened draft remembers its period, and a payment confirmation with a chosen period now also warns about missing payments. Old documents were not needed any more, so they were not moved: the table `payment_confirmations` and its PDFs are deleted.
+
+**Evidence**: creating, renaming, listing and removing sessions from a document with 300 sessions worked against the live project. Sessions, students, subjects and templates had the same number of entries before and after the old table was deleted.
+
+**Remaining**: go through creating, renaming, changing the period and exporting in the browser. The entries for the new table in `appwrite.config.json` and `types.ts` were written by hand; run `pnpm appwrite:types` once the Appwrite command line works again and check the difference.
+
+### Save a template with Ctrl+S
+
+**Status**: in progress
+
+**Result**: Ctrl+S (Cmd+S on a Mac) and the save button store the template and keep the editor open, with its selection and undo history. The first save of a new template creates it, and later ones update it.
+
+**Remaining**: try it in the real designer: while typing in a text on the page, in a field of the side panel, and with a new template followed by a reload. Saving ends the editing of a text on the page, so it needs another click before typing on.
+
+### Remove the test data
+
+**Status**: done
+
+**Result**: all 353 test entries were checked to belong to the test account and deleted.
+
+### Run the production build
+
+**Status**: done
+
+**Result**: the build passes when Vite is started directly with `node node_modules/vite/bin/vite.js build`.
+
+**Notes**: `pnpm` does not work on the development computer at the moment. Once it does, `pnpm install` should restore the project's commands.
+
+## Decision log
+
+<details>
+<summary>Decisions and their reasons</summary>
+
+- **Database relationships stay.** Replacing them with plain ids would change production data without a clear gain.
+- **Students and subjects are archived, not deleted,** because sessions and documents refer to them.
+- **Unused full-text indexes on students were removed.** The search finds parts of a word and does not use them.
+- **FullCalendar instead of an own grid.** It covers overlapping sessions, dragging, touch and clock changes. A paid HeroUI Pro calendar was rejected.
+- **Only scheduled sessions can be dragged,** because completed and paid ones are records that feed the documents.
+- **The old page stays visible during navigation.** A full-page loader appears only on the first load.
+- **Inserted values use locked "Text" fields.** PDFMe fills placeholders in them, and the sentence cannot be changed by accident in the finished document.
+- ~~An income listing is a document without a student, so no new table was needed.~~ Replaced by the table `documents`, because the name, the type and the period had no place.
+- **The save button of the template editor stays on the page,** like Ctrl+S. Two ways to save that end in different places would be confusing, and the editor has a link back.
+- **A new template keeps its route after the first save,** and only the address changes. Opening the other route would start a new designer and lose the undo history.
+
+</details>
