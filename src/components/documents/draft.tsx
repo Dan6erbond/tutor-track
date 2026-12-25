@@ -75,13 +75,13 @@ export function DocumentDraft({ document }: { document: DocumentDetail }) {
     if (!filledIn) return;
     exportPdf.mutate(async () => {
       // Large libraries, only needed for the export itself.
-      const [{ generate }, { pdfmePlugins }] = await Promise.all([
+      const [{ generate }, { keepTogether }, { pdfmePlugins }] = await Promise.all([
         import("@pdfme/generator"),
+        import("@/lib/pdfme/keep-together"),
         import("@/lib/pdfme/plugins"),
       ]);
       const bytes = await generate({
-        template,
-        inputs: filledIn,
+        ...(await keepTogether(template, filledIn)),
         plugins: pdfmePlugins,
       });
       return new Uint8Array(bytes);

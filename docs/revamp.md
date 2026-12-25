@@ -226,9 +226,11 @@ The most important use of the app is the tax return. Building a template that li
 
 ### Keep the total and signature with the table in PDFs
 
-**Status**: open
+**Status**: done
 
-**Notes**: depending on the number of sessions, the total or the signature stands alone on the last page.
+**Result**: when the total or the signature would stand alone on the last page, the last three sessions move there with them. It works for every template with one table on a blank page, and never adds a page. The form on screen still shows the old page break; only the created PDF has the new one.
+
+**Evidence**: unit tests lay out both ready-made templates with 1 to 70 and 300 sessions. PDFs with 20, 25 and 299 sessions were generated, and the pages of the first two looked at.
 
 ### Compare the table definitions with the live database
 

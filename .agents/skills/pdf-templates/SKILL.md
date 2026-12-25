@@ -19,6 +19,7 @@ description: How TutorTrack designs and generates PDFs with PDFMe - variables, p
 
 - A table continues on further pages only on a blank page. On a background PDF the rows below the edge would vanish, so the table plugin in `plugins.ts` throws instead. Use `pdfmePlugins` everywhere, never PDFMe's own table.
 - Set `repeatHead` on a table. Fields below it move down with it; whatever belongs together must have the same position and height, or a page break can separate it.
+- Before generating, `keepTogether` moves the last rows to the last page when the total or signature would stand there alone. It splits the table into two fields, so pass both the template and the inputs it returns.
 - Page numbers and footers go into `basePdf.staticSchema`.
 - After changing a pre-built template, generate it with few, about twenty, and 300 sessions and look at the pages.
 
