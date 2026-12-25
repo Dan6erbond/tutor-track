@@ -26,6 +26,10 @@ describe("column codecs", () => {
     expect(zonedDateTimeCodec.decode(picked)).toBe("2026-03-29T01:30:00.000Z");
   });
 
+  it("rejects a missing or partly cleared date, which the field reports as null", () => {
+    expect(zonedDateTimeCodec.safeDecode(null as never).success).toBe(false);
+  });
+
   it("round-trips a PDFMe template and rejects broken JSON", () => {
     const json = pdfmeTemplateCodec.decode(defaultTemplateValues.template);
     expect(pdfmeTemplateCodec.encode(json)).toEqual(

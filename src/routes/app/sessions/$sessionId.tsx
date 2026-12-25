@@ -26,9 +26,9 @@ export const Route = createFileRoute("/app/sessions/$sessionId")({
   validateSearch: sessionDetailSearchSchema,
   search: {
     middlewares: [
-      stripSearchParams({ display: "list" }),
-      // Taken from the calendar by every link to a session, and back again by the sessions page.
-      retainSearchParams(["display", "view", "date"]),
+      stripSearchParams({ display: "list", filter: "upcoming" }),
+      // Taken from the sessions page by every link to a session, and back again on the way back.
+      retainSearchParams(["display", "filter", "view", "date"]),
     ],
   },
   loader: async ({ context: { auth, queryClient }, params: { sessionId } }) => {

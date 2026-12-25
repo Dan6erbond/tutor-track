@@ -208,7 +208,7 @@ The most important use of the app is the tax return. Building a template that li
 
 **Status**: in progress
 
-**Result**: "Back to sessions" opens the calendar with the same view and date when the session was opened from there, and the list otherwise. The address of the session's page remembers the calendar, so this also works after a reload and in a new tab.
+**Result**: "Back to sessions" opens the calendar with the same view and date when the session was opened from there, and otherwise the list with the same filter. The address of the session's page remembers both, so this also works after a reload and in a new tab.
 
 **Evidence**: unit tests follow the links from the calendar to a session and back, with the search options of the real pages.
 
@@ -216,15 +216,19 @@ The most important use of the app is the tax return. Building a template that li
 
 ### Warn about a partly cleared date
 
-**Status**: open
+**Status**: done
 
-**Notes**: when only a part of a date is cleared in a form, the old date is kept without notice. The field should show an error instead.
+**Result**: a session cannot be saved while a part of its date is missing; the field asks for a full date and time. Typing the missing part again removes the error. The range "Other period" for documents shows an error too, and names the period that still applies.
+
+**Evidence**: clearing, retyping, picking the same day in the calendar and saving were tried on the real fields in Chromium, with 24-hour and AM/PM times.
 
 ### Keep the total and signature with the table in PDFs
 
-**Status**: open
+**Status**: done
 
-**Notes**: depending on the number of sessions, the total or the signature stands alone on the last page.
+**Result**: when the total or the signature would stand alone on the last page, the last three sessions move there with them. It works for every template with one table on a blank page, and never adds a page. The form on screen still shows the old page break; only the created PDF has the new one.
+
+**Evidence**: unit tests lay out both ready-made templates with 1 to 70 and 300 sessions. PDFs with 20, 25 and 299 sessions were generated, and the pages of the first two looked at.
 
 ### Compare the table definitions with the live database
 

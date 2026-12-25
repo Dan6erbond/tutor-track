@@ -40,8 +40,8 @@ export const Route = createFileRoute("/app/sessions/")({
   search: {
     middlewares: [
       stripSearchParams({ display: "list", filter: "upcoming" }),
-      // "Log session" in the search dialog and the like leave the calendar open.
-      retainSearchParams(["display", "view", "date"]),
+      // "Log session" in the search dialog and the like leave the list or calendar as it is.
+      retainSearchParams(["display", "filter", "view", "date"]),
     ],
   },
   loaderDeps: ({ search: { display, filter } }) => ({ display, filter }),

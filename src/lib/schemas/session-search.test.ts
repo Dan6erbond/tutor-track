@@ -107,6 +107,25 @@ describe("links to the sessions and back", () => {
     expect(await follow(session)).toBe(calendar);
   });
 
+  it("returns from a session to the same filter of the list", async () => {
+    const session = await follow("/sessions?filter=unpaid", undefined, "/sessions/s1");
+    expect(await follow(session)).toBe("/sessions?filter=unpaid");
+  });
+
+  it("can switch back to the first filter", async () => {
+    const href = await follow("/sessions?filter=unpaid", (search) => ({
+      ...search,
+      filter: "upcoming",
+    }));
+    expect(href).toBe("/sessions");
+  });
+
+  it("follows a link that names another filter", async () => {
+    expect(await follow("/sessions/s1?filter=unpaid", { filter: "open" })).toBe(
+      "/sessions?filter=open",
+    );
+  });
+
   it("does not take the form of the calendar along to a session", async () => {
     const href = await follow(`${calendar}&create=true`, undefined, "/sessions/s1");
     expect(href).not.toContain("create");

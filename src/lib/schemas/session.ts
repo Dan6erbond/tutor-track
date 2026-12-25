@@ -36,9 +36,10 @@ export const sessionSearchSchema = z.object({
 });
 export type SessionSearch = z.infer<typeof sessionSearchSchema>;
 
-/** A session's page remembers the calendar it was opened from, for the way back. */
+/** A session's page remembers the list or calendar it was opened from, for the way back. */
 export const sessionDetailSearchSchema = sessionSearchSchema.pick({
   display: true,
+  filter: true,
   view: true,
   date: true,
 });

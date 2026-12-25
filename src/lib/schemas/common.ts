@@ -45,7 +45,7 @@ export const zonedDateTimeCodec = z.codec(
       typeof value === "object" &&
       value !== null &&
       "toAbsoluteString" in value,
-    "Pick a date and time",
+    "Enter a full date and time",
   ),
   z.iso.datetime({ offset: true }),
   {

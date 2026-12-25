@@ -24,6 +24,8 @@ import { type ComponentProps, useState } from "react";
 import { useFieldContext } from "@/lib/form-context";
 import { SUBJECT_COLORS } from "@/lib/schemas/subject";
 
+import { type DateCompleteness, DateObserver } from "./date-observer";
+
 export interface FieldProps {
   label: string;
   description?: string;
@@ -145,12 +147,27 @@ export function FormDateTimeField({
 }: FieldProps) {
   const { name, value, onChange, onBlur, error } =
     useBoundField<ZonedDateTime | null>();
+  // The picker keeps its last full date while a part is missing. The form gets null then, so
+  // it shows an error instead of saving the old date; giving the picker null would clear the rest.
+  const [lastFull, setLastFull] = useState<ZonedDateTime | null>(null);
+  const handleCompleteness = (completeness: DateCompleteness) => {
+    if (completeness === "partial" && value) {
+      setLastFull(value);
+      onChange(null);
+    } else if (completeness === "full" && !value && lastFull) {
+      // The same date was typed again, which the picker does not count as a change.
+      onChange(lastFull);
+    }
+  };
   return (
     <DatePicker<ZonedDateTime>
       className={className}
       name={name}
-      value={value}
-      onChange={onChange}
+      value={value ?? lastFull}
+      onChange={(next) => {
+        setLastFull(null);
+        onChange(next);
+      }}
       onBlur={onBlur}
       granularity="minute"
       hideTimeZone
@@ -160,7 +177,14 @@ export function FormDateTimeField({
       <Label>{label}</Label>
       <DateField.Group fullWidth variant="secondary">
         <DateField.Input>
-          {(segment) => <DateField.Segment segment={segment} />}
+          {(segment) => (
+            <>
+              <DateField.Segment segment={segment} />
+              {segment.type === "year" && (
+                <DateObserver onChange={handleCompleteness} />
+              )}
+            </>
+          )}
         </DateField.Input>
         <DateField.Suffix>
           <DatePicker.Trigger>
