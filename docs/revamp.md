@@ -244,6 +244,14 @@ The most important use of the app is the tax return. Building a template that li
 
 **Result**: GitHub Actions runs the type check, the unit tests and the production build for every pull request and every push to `master`. It uses placeholder settings, so no key is stored on GitHub. A failed check does not stop Appwrite from publishing a push to `master`.
 
+### Notice outdated table definitions automatically
+
+**Status**: in progress
+
+**Result**: a second workflow compares `appwrite.config.json` with the live database, and then the generated types with that file. It runs for every pull request, every push to `master` and once a week.
+
+**Remaining**: add the secret `APPWRITE_SCHEMA_KEY` on GitHub. Until then, only the types are compared and the workflow shows a warning.
+
 ### Restore the package tools on the development computer
 
 **Status**: blocked

@@ -24,7 +24,7 @@ There is one Appwrite project, and it holds real data. The local dev server uses
 
 - `pnpm dev` starts the app on port 3000. Copy `.env.local.example` to `.env.local` and fill it in first.
 - `pnpm typecheck`, `pnpm test` and `pnpm build` must all pass before a change is done. GitHub Actions runs them for every pull request and push to `master` (`.github/workflows/verify.yml`), with placeholder settings and without access to Appwrite.
-- `pnpm appwrite:types` pulls the live table definitions and regenerates `src/lib/appwrite/types.ts`. It only reads from Appwrite.
+- `pnpm appwrite:types` pulls the live table definitions and regenerates `src/lib/appwrite/types.ts`. It only reads from Appwrite. `.github/workflows/appwrite.yml` fails when the committed files differ from the live database; its secret `APPWRITE_SCHEMA_KEY` is a key that can only read table definitions.
 
 ## Where things live
 
