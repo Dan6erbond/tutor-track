@@ -1,6 +1,7 @@
 import {
   DateField,
   DateRangePicker,
+  FieldError,
   Label,
   RangeCalendar,
   ToggleButton,
@@ -9,7 +10,13 @@ import {
 import { type DateValue, toCalendarDate } from "@internationalized/date";
 import { useState } from "react";
 
-import { type Period, periodYear, yearPeriod } from "@/lib/period";
+import { DateObserver } from "@/components/form/date-observer";
+import {
+  formatPeriod,
+  type Period,
+  periodYear,
+  yearPeriod,
+} from "@/lib/period";
 import type { PaidYear } from "@/queries/paid-sessions";
 
 interface PeriodPickerProps {
@@ -89,6 +96,8 @@ function RangePicker({
   value,
   onChange,
 }: Pick<PeriodPickerProps, "value" | "onChange">) {
+  const [isStartFull, setIsStartFull] = useState(true);
+  const [isEndFull, setIsEndFull] = useState(true);
   return (
     <DateRangePicker
       value={value}
@@ -100,16 +109,40 @@ function RangePicker({
             end: toCalendarDate(range.end),
           });
       }}
+      isInvalid={!isStartFull || !isEndFull}
+      validationBehavior="aria"
     >
       <Label>First and last day</Label>
       <DateField.Group fullWidth variant="secondary" className="min-h-11">
         <DateField.InputContainer>
           <DateField.Input slot="start">
-            {(segment) => <DateField.Segment segment={segment} />}
+            {(segment) => (
+              <>
+                <DateField.Segment segment={segment} />
+                {segment.type === "year" && (
+                  <DateObserver
+                    onChange={(completeness) =>
+                      setIsStartFull(completeness === "full")
+                    }
+                  />
+                )}
+              </>
+            )}
           </DateField.Input>
           <DateRangePicker.RangeSeparator />
           <DateField.Input slot="end">
-            {(segment) => <DateField.Segment segment={segment} />}
+            {(segment) => (
+              <>
+                <DateField.Segment segment={segment} />
+                {segment.type === "year" && (
+                  <DateObserver
+                    onChange={(completeness) =>
+                      setIsEndFull(completeness === "full")
+                    }
+                  />
+                )}
+              </>
+            )}
           </DateField.Input>
         </DateField.InputContainer>
         <DateField.Suffix>
@@ -118,6 +151,10 @@ function RangePicker({
           </DateRangePicker.Trigger>
         </DateField.Suffix>
       </DateField.Group>
+      <FieldError>
+        Enter two full dates.
+        {value && ` Until then, the period stays ${formatPeriod(value)}.`}
+      </FieldError>
       <DateRangePicker.Popover>
         <RangeCalendar aria-label="First and last day">
           <RangeCalendar.Header>

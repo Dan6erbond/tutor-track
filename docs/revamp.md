@@ -208,7 +208,7 @@ The most important use of the app is the tax return. Building a template that li
 
 **Status**: in progress
 
-**Result**: "Back to sessions" opens the calendar with the same view and date when the session was opened from there, and the list otherwise. The address of the session's page remembers the calendar, so this also works after a reload and in a new tab.
+**Result**: "Back to sessions" opens the calendar with the same view and date when the session was opened from there, and otherwise the list with the same filter. The address of the session's page remembers both, so this also works after a reload and in a new tab.
 
 **Evidence**: unit tests follow the links from the calendar to a session and back, with the search options of the real pages.
 
@@ -218,11 +218,9 @@ The most important use of the app is the tax return. Building a template that li
 
 **Status**: done
 
-**Result**: a session cannot be saved while a part of its date is missing; the field asks for a full date and time. Typing the missing part again removes the error.
+**Result**: a session cannot be saved while a part of its date is missing; the field asks for a full date and time. Typing the missing part again removes the error. The range "Other period" for documents shows an error too, and names the period that still applies.
 
-**Evidence**: clearing, retyping, picking the same day in the calendar and saving were tried on the real field in Chromium, with 24-hour and AM/PM times.
-
-**Remaining**: the range "Other period" for documents still keeps the last full period while a part is missing.
+**Evidence**: clearing, retyping, picking the same day in the calendar and saving were tried on the real fields in Chromium, with 24-hour and AM/PM times.
 
 ### Keep the total and signature with the table in PDFs
 

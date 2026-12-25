@@ -19,17 +19,12 @@ import {
 import { buttonVariants } from "@heroui/styles";
 import type { ZonedDateTime } from "@internationalized/date";
 import { Palette } from "lucide-react";
-import {
-  type ComponentProps,
-  use,
-  useEffect,
-  useEffectEvent,
-  useState,
-} from "react";
-import { DateFieldStateContext } from "react-aria-components";
+import { type ComponentProps, useState } from "react";
 
 import { useFieldContext } from "@/lib/form-context";
 import { SUBJECT_COLORS } from "@/lib/schemas/subject";
+
+import { type DateCompleteness, DateObserver } from "./date-observer";
 
 export interface FieldProps {
   label: string;
@@ -145,24 +140,6 @@ export function FormNumberField({
   );
 }
 
-/** Tells whether only a part of the date is filled in, which the picker itself does not report. */
-function PartialDateObserver({
-  onChange,
-}: {
-  onChange: (isPartial: boolean) => void;
-}) {
-  const segments =
-    use(DateFieldStateContext)?.segments.filter(
-      ({ isEditable }) => isEditable,
-    ) ?? [];
-  const isPartial =
-    segments.some(({ isPlaceholder }) => isPlaceholder) &&
-    !segments.every(({ isPlaceholder }) => isPlaceholder);
-  const report = useEffectEvent(onChange);
-  useEffect(() => report(isPartial), [isPartial]);
-  return null;
-}
-
 export function FormDateTimeField({
   label,
   description,
@@ -173,11 +150,11 @@ export function FormDateTimeField({
   // The picker keeps its last full date while a part is missing. The form gets null then, so
   // it shows an error instead of saving the old date; giving the picker null would clear the rest.
   const [lastFull, setLastFull] = useState<ZonedDateTime | null>(null);
-  const handlePartial = (isPartial: boolean) => {
-    if (isPartial && value) {
+  const handleCompleteness = (completeness: DateCompleteness) => {
+    if (completeness === "partial" && value) {
       setLastFull(value);
       onChange(null);
-    } else if (!isPartial && !value && lastFull) {
+    } else if (completeness === "full" && !value && lastFull) {
       // The same date was typed again, which the picker does not count as a change.
       onChange(lastFull);
     }
@@ -204,7 +181,7 @@ export function FormDateTimeField({
             <>
               <DateField.Segment segment={segment} />
               {segment.type === "year" && (
-                <PartialDateObserver onChange={handlePartial} />
+                <DateObserver onChange={handleCompleteness} />
               )}
             </>
           )}
