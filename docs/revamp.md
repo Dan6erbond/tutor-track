@@ -216,9 +216,13 @@ The most important use of the app is the tax return. Building a template that li
 
 ### Warn about a partly cleared date
 
-**Status**: open
+**Status**: done
 
-**Notes**: when only a part of a date is cleared in a form, the old date is kept without notice. The field should show an error instead.
+**Result**: a session cannot be saved while a part of its date is missing; the field asks for a full date and time. Typing the missing part again removes the error.
+
+**Evidence**: clearing, retyping, picking the same day in the calendar and saving were tried on the real field in Chromium, with 24-hour and AM/PM times.
+
+**Remaining**: the range "Other period" for documents still keeps the last full period while a part is missing.
 
 ### Keep the total and signature with the table in PDFs
 

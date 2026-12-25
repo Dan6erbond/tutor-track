@@ -19,7 +19,14 @@ import {
 import { buttonVariants } from "@heroui/styles";
 import type { ZonedDateTime } from "@internationalized/date";
 import { Palette } from "lucide-react";
-import { type ComponentProps, useState } from "react";
+import {
+  type ComponentProps,
+  use,
+  useEffect,
+  useEffectEvent,
+  useState,
+} from "react";
+import { DateFieldStateContext } from "react-aria-components";
 
 import { useFieldContext } from "@/lib/form-context";
 import { SUBJECT_COLORS } from "@/lib/schemas/subject";
@@ -138,6 +145,24 @@ export function FormNumberField({
   );
 }
 
+/** Tells whether only a part of the date is filled in, which the picker itself does not report. */
+function PartialDateObserver({
+  onChange,
+}: {
+  onChange: (isPartial: boolean) => void;
+}) {
+  const segments =
+    use(DateFieldStateContext)?.segments.filter(
+      ({ isEditable }) => isEditable,
+    ) ?? [];
+  const isPartial =
+    segments.some(({ isPlaceholder }) => isPlaceholder) &&
+    !segments.every(({ isPlaceholder }) => isPlaceholder);
+  const report = useEffectEvent(onChange);
+  useEffect(() => report(isPartial), [isPartial]);
+  return null;
+}
+
 export function FormDateTimeField({
   label,
   description,
@@ -145,12 +170,27 @@ export function FormDateTimeField({
 }: FieldProps) {
   const { name, value, onChange, onBlur, error } =
     useBoundField<ZonedDateTime | null>();
+  // The picker keeps its last full date while a part is missing. The form gets null then, so
+  // it shows an error instead of saving the old date; giving the picker null would clear the rest.
+  const [lastFull, setLastFull] = useState<ZonedDateTime | null>(null);
+  const handlePartial = (isPartial: boolean) => {
+    if (isPartial && value) {
+      setLastFull(value);
+      onChange(null);
+    } else if (!isPartial && !value && lastFull) {
+      // The same date was typed again, which the picker does not count as a change.
+      onChange(lastFull);
+    }
+  };
   return (
     <DatePicker<ZonedDateTime>
       className={className}
       name={name}
-      value={value}
-      onChange={onChange}
+      value={value ?? lastFull}
+      onChange={(next) => {
+        setLastFull(null);
+        onChange(next);
+      }}
       onBlur={onBlur}
       granularity="minute"
       hideTimeZone
@@ -160,7 +200,14 @@ export function FormDateTimeField({
       <Label>{label}</Label>
       <DateField.Group fullWidth variant="secondary">
         <DateField.Input>
-          {(segment) => <DateField.Segment segment={segment} />}
+          {(segment) => (
+            <>
+              <DateField.Segment segment={segment} />
+              {segment.type === "year" && (
+                <PartialDateObserver onChange={handlePartial} />
+              )}
+            </>
+          )}
         </DateField.Input>
         <DateField.Suffix>
           <DatePicker.Trigger>
