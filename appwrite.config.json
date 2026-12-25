@@ -477,7 +477,17 @@
                     "side": "parent"
                 }
             ],
-            "indexes": []
+            "indexes": [
+                {
+                    "key": "user_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "userId"
+                    ],
+                    "orders": []
+                }
+            ]
         }
     ]
 }

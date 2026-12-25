@@ -232,9 +232,17 @@ The most important use of the app is the tax return. Building a template that li
 
 ### Compare the table definitions with the live database
 
-**Status**: open
+**Status**: done
 
-**Notes**: `appwrite.config.json` and `src/lib/appwrite/types.ts` were edited by hand when the table `documents` was added and `payment_confirmations` was deleted. Run `pnpm appwrite:types`, which only reads from Appwrite, and check the difference. It needs the Appwrite command line and a sign-in.
+**Result**: tables, columns and types match the live database. The index `user_idx` of the table `documents` was missing in `appwrite.config.json` and is added there; the database was not changed.
+
+**Evidence**: the live definitions were read with the API key and compared entry by entry, and the types generated from them equal `src/lib/appwrite/types.ts`.
+
+### Check every change automatically
+
+**Status**: done
+
+**Result**: GitHub Actions runs the type check, the unit tests and the production build for every pull request and every push to `master`. It uses placeholder settings, so no key is stored on GitHub. A failed check does not stop Appwrite from publishing a push to `master`.
 
 ### Restore the package tools on the development computer
 
