@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
+import { Route as SessionRoute } from "@/routes/app/sessions/$sessionId";
 import { Route as SessionsRoute } from "@/routes/app/sessions/index";
 
 import { type SessionSearch, sessionSearchSchema, withoutSessionForm } from "./session";
@@ -53,26 +54,32 @@ describe("sessionSearchSchema", () => {
   });
 });
 
-describe("links to the page", () => {
-  /** Address a navigation leads to, with the search options of the real page. */
+describe("links to the sessions and back", () => {
+  /** Address a navigation leads to, with the search options of the real pages. */
   const follow = async (
     from: string,
-    search: object | ((search: SessionSearch) => object),
+    search?: object | ((search: SessionSearch) => object),
+    to = "/sessions",
   ) => {
     const root = createRootRoute();
-    const { validateSearch, search: options } = SessionsRoute.options;
-    const page = createRoute({
-      getParentRoute: () => root,
-      path: "/sessions",
-      validateSearch,
-      search: options,
-    } as never);
+    const pages = [
+      { path: "/", options: { validateSearch: undefined, search: undefined } },
+      { path: "/sessions", options: SessionsRoute.options },
+      { path: "/sessions/s1", options: SessionRoute.options },
+    ].map(({ path, options }) =>
+      createRoute({
+        getParentRoute: () => root,
+        path,
+        validateSearch: options.validateSearch,
+        search: options.search,
+      } as never),
+    );
     const router = createRouter({
-      routeTree: root.addChildren([page]),
+      routeTree: root.addChildren(pages),
       history: createMemoryHistory({ initialEntries: [from] }),
     });
     await router.load();
-    return router.buildLocation({ to: "/sessions", search } as never).href;
+    return router.buildLocation({ to, search } as never).href;
   };
   const calendar = "/sessions?display=calendar&view=month&date=2026-01-06";
 
@@ -92,5 +99,24 @@ describe("links to the page", () => {
     const href = await follow(calendar, (search) => ({ ...search, date: undefined }));
     expect(href).toContain("display=calendar");
     expect(href).not.toContain("date");
+  });
+
+  it("returns from a session to the same calendar", async () => {
+    const session = await follow(calendar, undefined, "/sessions/s1");
+    expect(session).toMatch(/^\/sessions\/s1\?/);
+    expect(await follow(session)).toBe(calendar);
+  });
+
+  it("does not take the form of the calendar along to a session", async () => {
+    const href = await follow(`${calendar}&create=true`, undefined, "/sessions/s1");
+    expect(href).not.toContain("create");
+  });
+
+  it("returns from a session to the list when it was opened elsewhere", async () => {
+    for (const from of ["/", "/sessions"]) {
+      const session = await follow(from, undefined, "/sessions/s1");
+      expect(session).toBe("/sessions/s1");
+      expect(await follow(session)).toBe("/sessions");
+    }
   });
 });
