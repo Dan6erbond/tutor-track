@@ -246,11 +246,11 @@ The most important use of the app is the tax return. Building a template that li
 
 ### Notice outdated table definitions automatically
 
-**Status**: in progress
+**Status**: done
 
 **Result**: a second workflow compares `appwrite.config.json` with the live database, and then the generated types with that file. It runs for every pull request, every push to `master` and once a week.
 
-**Remaining**: add the secret `APPWRITE_SCHEMA_KEY` on GitHub. Until then, only the types are compared and the workflow shows a warning.
+**Evidence**: with the secret `APPWRITE_SCHEMA_KEY`, a run on GitHub read all five tables and found no difference. A missing index, outdated types and a wrong key were tried locally and fail as intended.
 
 ### Restore the package tools on the development computer
 
