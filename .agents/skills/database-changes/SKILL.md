@@ -10,7 +10,8 @@ The database is production, without backups. Tell the user what you want to chan
 1. Show the user the exact change: table, column or index, type, and whether existing rows are affected.
 2. After approval, run one targeted command per change, for example `pnpm exec appwrite tables-db create-datetime-column` or `create-index`. Check the options with `--help`. Never use `appwrite push`.
 3. Wait until Appwrite reports the column or index as `available`; an index on a column that is still being created fails.
-4. Run `pnpm appwrite:types`, then `pnpm typecheck`.
+4. Run `pnpm appwrite:types`, then `pnpm typecheck`. Never edit `appwrite.config.json` or `types.ts` by hand.
+5. Commit both files and merge them soon: until they are on `master`, the workflow "Appwrite definitions" fails for every other pull request.
 
 ## Rules
 

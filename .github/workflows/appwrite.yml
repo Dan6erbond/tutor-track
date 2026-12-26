@@ -1,0 +1,61 @@
+name: Appwrite definitions
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  # Changes made in the Appwrite console do not start a workflow, so look once a week.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appwrite-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  definitions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to a commit, because a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Compare appwrite.config.json with the live database
+        env:
+          # A key of its own that can only read table definitions, never the key of the app.
+          APPWRITE_SCHEMA_KEY: ${{ secrets.APPWRITE_SCHEMA_KEY }}
+        run: |
+          # GitHub gives no secrets to pull requests from forks and Dependabot.
+          if [ -z "$APPWRITE_SCHEMA_KEY" ]; then
+            echo "::warning::APPWRITE_SCHEMA_KEY is not available, so the live database was not checked."
+            exit 0
+          fi
+          pnpm exec appwrite client \
+            --endpoint "$(jq -r .endpoint appwrite.config.json)" \
+            --project-id "$(jq -r .projectId appwrite.config.json)" \
+            --key "$APPWRITE_SCHEMA_KEY"
+          pnpm appwrite:pull
+          if ! git diff --exit-code appwrite.config.json; then
+            echo "::error::appwrite.config.json differs from the live database. Run 'pnpm appwrite:types' and commit the result."
+            exit 1
+          fi
+
+      - name: Compare the generated types with appwrite.config.json
+        run: |
+          pnpm appwrite:generate
+          if ! git diff --exit-code src/lib/appwrite/types.ts; then
+            echo "::error::src/lib/appwrite/types.ts is out of date. Run 'pnpm appwrite:types' and commit the result."
+            exit 1
+          fi
